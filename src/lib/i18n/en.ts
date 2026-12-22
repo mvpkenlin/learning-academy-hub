@@ -304,6 +304,7 @@ export const en = {
     trendNew: "New learners",
     trendActive: "Active learners",
     trackBreakdown: "Breakdown by track",
+    moduleAccess: "Module access",
     enrolledCount: "Enrolled",
     activeInPeriod: "Active in period",
     ofTotal: "{percent}% of total learners",

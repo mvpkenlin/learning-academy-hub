@@ -306,6 +306,7 @@ export const zhHans: Dictionary = {
     trendNew: "新学员",
     trendActive: "活跃学员",
     trackBreakdown: "按轨道划分",
+    moduleAccess: "单元访问",
     enrolledCount: "已报名",
     activeInPeriod: "期间活跃",
     ofTotal: "占学员总数 {percent}%",

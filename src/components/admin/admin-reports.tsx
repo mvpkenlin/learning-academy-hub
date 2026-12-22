@@ -254,7 +254,7 @@ export function AdminReports() {
               <thead className="text-xs text-muted-foreground">
                 <tr>
                   <th className="py-2 pr-3">{dict.admin.tracks}</th>
-                  <th className="py-2 pr-3">{dict.admin.accessType}</th>
+                  <th className="py-2 pr-3">{dict.admin.moduleAccess}</th>
                   <th className="py-2 pr-3">{dict.admin.enrolledCount}</th>
                   <th className="py-2">{dict.admin.activeInPeriod}</th>
                 </tr>
@@ -275,10 +275,11 @@ export function AdminReports() {
                       </Badge>
                     </td>
                     <td className="py-2 pr-3">
-                      {row.enrolledLearners}
-                      <span className="ml-2 text-xs text-muted-foreground">
-                        {row.freeEnrollments}/{row.paidEnrollments}
-                      </span>
+                      <p>{row.enrolledLearners}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {dict.admin.freeCount.replace("{count}", String(row.freeEnrollments))} ·{" "}
+                        {dict.admin.paidCount.replace("{count}", String(row.paidEnrollments))}
+                      </p>
                     </td>
                     <td className="py-2">{row.activeLearners}</td>
                   </tr>
