@@ -5,6 +5,7 @@ import { ArrowLeft, Clapperboard, FlaskConical, Target } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageContainer } from "@/components/layout/page-container";
+import { TrackAccessBadge } from "@/components/learning/track-access-badge";
 import { getRequestDictionary } from "@/lib/locale";
 import { findModule, getTrackBySlug } from "@/lib/store";
 import { tContent } from "@/lib/types";
@@ -22,6 +23,11 @@ async function ModuleContent({
   const mod = findModule(track, moduleSlug);
   if (!mod) notFound();
   const firstLesson = mod.lessons.slice().sort((a, b) => a.sortOrder - b.sortOrder)[0];
+  const startLessonHref = firstLesson
+    ? `/tracks/${track.slug}/modules/${mod.slug}/lessons/${firstLesson.slug}`
+    : null;
+  const labHref = `/tracks/${track.slug}/modules/${mod.slug}/lab`;
+  const practiceHref = `/tracks/${track.slug}/modules/${mod.slug}/practice`;
 
   return (
     <PageContainer className="space-y-8">
@@ -33,13 +39,16 @@ async function ModuleContent({
         {dict.module.backToTrack}
       </Link>
       <div className="space-y-3">
-        <h1 className="text-3xl font-semibold sm:text-4xl">{tContent(mod.title, locale)}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-3xl font-semibold sm:text-4xl">{tContent(mod.title, locale)}</h1>
+          <TrackAccessBadge track={track} />
+        </div>
         <p className="max-w-3xl text-muted-foreground">{tContent(mod.summary, locale)}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {firstLesson ? (
+        {startLessonHref ? (
           <Link
-            href={`/tracks/${track.slug}/modules/${mod.slug}/lessons/${firstLesson.slug}`}
+            href={startLessonHref}
             className={cn(buttonVariants())}
           >
             <Clapperboard />
@@ -48,7 +57,7 @@ async function ModuleContent({
         ) : null}
         {mod.lab ? (
           <Link
-            href={`/tracks/${track.slug}/modules/${mod.slug}/lab`}
+            href={labHref}
             className={cn(buttonVariants({ variant: "outline" }))}
           >
             <FlaskConical />
@@ -56,7 +65,7 @@ async function ModuleContent({
           </Link>
         ) : null}
         <Link
-          href={`/tracks/${track.slug}/modules/${mod.slug}/practice`}
+          href={practiceHref}
           className={cn(buttonVariants({ variant: "outline" }))}
         >
           <Target />

@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { PageContainer } from "@/components/layout/page-container";
+import { TrackAccessBadge } from "@/components/learning/track-access-badge";
 import { getCurrentUser } from "@/lib/auth";
 import { recommendJourney } from "@/lib/intake";
 import { getRequestDictionary } from "@/lib/locale";
@@ -42,7 +43,10 @@ async function TrackContent({
         <div className="hero-grid pointer-events-none absolute inset-0" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">{dict.track.overview}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm text-muted-foreground">{dict.track.overview}</p>
+              <TrackAccessBadge track={track} />
+            </div>
             <h1 className="text-3xl font-semibold sm:text-4xl">{tContent(track.title, locale)}</h1>
             <p className="max-w-3xl text-muted-foreground">{tContent(track.summary, locale)}</p>
           </div>

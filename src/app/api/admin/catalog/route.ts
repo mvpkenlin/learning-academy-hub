@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { getCatalog, saveCatalog } from "@/lib/store";
 import { sanitizeYoutubeUrl } from "@/lib/youtube";
-import type { Catalog, Track } from "@/lib/types";
+import { normalizeTrackAccess, type Catalog, type Track } from "@/lib/types";
 
 function sanitizeTrack(track: Track): Track {
   return {
-    ...track,
+    ...normalizeTrackAccess(track),
     modules: track.modules.map((mod) => ({
       ...mod,
       lessons: mod.lessons.map((lesson) => ({

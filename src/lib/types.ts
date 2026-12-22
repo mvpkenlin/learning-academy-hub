@@ -91,6 +91,25 @@ export interface Module {
   questions: Question[];
 }
 
+export const TRACK_ACCESS_TYPES = ["FREE", "PAID"] as const;
+export type TrackAccessType = (typeof TRACK_ACCESS_TYPES)[number];
+
+export const LEARNER_STATUSES = ["ACTIVE", "SUSPENDED"] as const;
+export type LearnerStatus = (typeof LEARNER_STATUSES)[number];
+
+export const ENROLLMENT_GRANTERS = ["SELF_FREE", "ADMIN"] as const;
+export type EnrollmentGranter = (typeof ENROLLMENT_GRANTERS)[number];
+
+export const LEARNER_EVENT_TYPES = [
+  "REGISTERED",
+  "LOGIN",
+  "LESSON_VIEW",
+  "LESSON_COMPLETE",
+  "LAB_PROGRESS",
+  "QUIZ_SUBMIT",
+] as const;
+export type LearnerEventType = (typeof LEARNER_EVENT_TYPES)[number];
+
 export interface Track {
   id: string;
   slug: string;
@@ -98,7 +117,44 @@ export interface Track {
   summary: LocalizedText;
   published: boolean;
   sortOrder: number;
+  accessType: TrackAccessType;
+  priceLabel: string | null;
   modules: Module[];
+}
+
+export interface Learner {
+  id: string;
+  name: string;
+  email: string;
+  status: LearnerStatus;
+  createdAt: string;
+  lastActiveAt: string;
+}
+
+export interface LearnerRecord extends Learner {
+  passwordHash: string;
+}
+
+export interface Enrollment {
+  id: string;
+  learnerId: string;
+  trackId: string;
+  grantedBy: EnrollmentGranter;
+  createdAt: string;
+}
+
+export interface LearnerActivity {
+  id: string;
+  learnerId: string;
+  eventType: LearnerEventType;
+  trackId: string | null;
+  createdAt: string;
+}
+
+export interface AcademyStore extends Catalog {
+  learners: LearnerRecord[];
+  enrollments: Enrollment[];
+  activities: LearnerActivity[];
 }
 
 export interface PracticeAttempt {
@@ -124,6 +180,18 @@ export interface UserProgress {
 export interface Catalog {
   tracks: Track[];
   progress: UserProgress[];
+}
+
+export function isTrackAccessType(value: unknown): value is TrackAccessType {
+  return value === "FREE" || value === "PAID";
+}
+
+export function normalizeTrackAccess(track: Track): Track {
+  return {
+    ...track,
+    accessType: track.accessType === "PAID" ? "PAID" : "FREE",
+    priceLabel: track.priceLabel?.trim() ? track.priceLabel.trim() : null,
+  };
 }
 
 export function loc(

@@ -1,14 +1,35 @@
 import {
+  fileAddActivity,
+  fileCreateLearner,
+  fileDeleteEnrollment,
   fileDeleteTrack,
   fileGetCatalog,
+  fileGetLearnerByEmail,
+  fileGetLearnerById,
   fileGetProgress,
   fileGetTrackBySlug,
   fileGetTracks,
+  fileListActivities,
+  fileListEnrollments,
+  fileListLearners,
   fileSaveCatalog,
   fileSaveProgress,
+  fileSetLearnerStatus,
+  fileUpdateLearner,
+  fileUpsertEnrollment,
   fileUpsertTrack,
 } from "@/lib/store/file-store";
-import type { Catalog, Track, UserProgress } from "@/lib/types";
+import type {
+  Catalog,
+  Enrollment,
+  Learner,
+  LearnerActivity,
+  LearnerEventType,
+  LearnerRecord,
+  LearnerStatus,
+  Track,
+  UserProgress,
+} from "@/lib/types";
 
 export function isLocalPreviewMode(): boolean {
   return !process.env.DATABASE_URL;
@@ -31,6 +52,11 @@ export async function getTracks(): Promise<Track[]> {
 export async function getTrackBySlug(slug: string): Promise<Track | null> {
   if (isLocalPreviewMode()) return fileGetTrackBySlug(slug);
   return (await prismaApi()).prismaGetTrackBySlug(slug);
+}
+
+export async function getTrackById(trackId: string): Promise<Track | null> {
+  const tracks = await getTracks();
+  return tracks.find((track) => track.id === trackId) ?? null;
 }
 
 export async function getProgress(userId: string): Promise<UserProgress> {
@@ -56,6 +82,82 @@ export async function deleteTrack(trackId: string): Promise<void> {
 export async function saveCatalog(catalog: Catalog): Promise<void> {
   if (isLocalPreviewMode()) return fileSaveCatalog(catalog);
   return (await prismaApi()).prismaReplaceCatalog(catalog);
+}
+
+export async function listLearners(): Promise<Learner[]> {
+  if (isLocalPreviewMode()) return fileListLearners();
+  return (await prismaApi()).prismaListLearners();
+}
+
+export async function getLearnerById(id: string): Promise<Learner | null> {
+  if (isLocalPreviewMode()) return fileGetLearnerById(id);
+  return (await prismaApi()).prismaGetLearnerById(id);
+}
+
+export async function getLearnerByEmail(email: string): Promise<LearnerRecord | null> {
+  if (isLocalPreviewMode()) return fileGetLearnerByEmail(email);
+  return (await prismaApi()).prismaGetLearnerByEmail(email);
+}
+
+export async function createLearner(record: LearnerRecord): Promise<Learner> {
+  if (isLocalPreviewMode()) return fileCreateLearner(record);
+  return (await prismaApi()).prismaCreateLearner(record);
+}
+
+export async function updateLearner(
+  id: string,
+  patch: Partial<Pick<LearnerRecord, "status" | "lastActiveAt" | "name">>,
+): Promise<Learner | null> {
+  if (isLocalPreviewMode()) return fileUpdateLearner(id, patch);
+  return (await prismaApi()).prismaUpdateLearner(id, patch);
+}
+
+export async function setLearnerStatus(
+  id: string,
+  status: LearnerStatus,
+): Promise<Learner | null> {
+  if (isLocalPreviewMode()) return fileSetLearnerStatus(id, status);
+  return (await prismaApi()).prismaSetLearnerStatus(id, status);
+}
+
+export async function listEnrollments(learnerId?: string): Promise<Enrollment[]> {
+  if (isLocalPreviewMode()) return fileListEnrollments(learnerId);
+  return (await prismaApi()).prismaListEnrollments(learnerId);
+}
+
+export async function upsertEnrollment(enrollment: Enrollment): Promise<Enrollment> {
+  if (isLocalPreviewMode()) return fileUpsertEnrollment(enrollment);
+  return (await prismaApi()).prismaUpsertEnrollment(enrollment);
+}
+
+export async function deleteEnrollment(learnerId: string, trackId: string): Promise<void> {
+  if (isLocalPreviewMode()) return fileDeleteEnrollment(learnerId, trackId);
+  return (await prismaApi()).prismaDeleteEnrollment(learnerId, trackId);
+}
+
+export async function addActivity(activity: LearnerActivity): Promise<void> {
+  if (isLocalPreviewMode()) return fileAddActivity(activity);
+  return (await prismaApi()).prismaAddActivity(activity);
+}
+
+export async function listActivities(): Promise<LearnerActivity[]> {
+  if (isLocalPreviewMode()) return fileListActivities();
+  return (await prismaApi()).prismaListActivities();
+}
+
+export async function recordLearnerActivity(input: {
+  learnerId: string;
+  eventType: LearnerEventType;
+  trackId?: string | null;
+}): Promise<void> {
+  const now = new Date().toISOString();
+  await addActivity({
+    id: `act-${input.learnerId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    learnerId: input.learnerId,
+    eventType: input.eventType,
+    trackId: input.trackId ?? null,
+    createdAt: now,
+  });
 }
 
 export function findModule(track: Track, moduleSlug: string) {

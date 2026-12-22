@@ -1,81 +1,232 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createSeedCatalog } from "@/lib/seed-content";
-import type { Catalog, Track, UserProgress } from "@/lib/types";
+import { createSeedLearnerData } from "@/lib/seed-learners";
+import {
+  normalizeTrackAccess,
+  type AcademyStore,
+  type Catalog,
+  type Enrollment,
+  type Learner,
+  type LearnerActivity,
+  type LearnerRecord,
+  type LearnerStatus,
+  type Track,
+  type UserProgress,
+} from "@/lib/types";
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const STORE_PATH = path.join(DATA_DIR, "local-store.json");
 
-async function ensureStore(): Promise<Catalog> {
+function toPublicLearner(record: LearnerRecord): Learner {
+  return {
+    id: record.id,
+    name: record.name,
+    email: record.email,
+    status: record.status,
+    createdAt: record.createdAt,
+    lastActiveAt: record.lastActiveAt,
+  };
+}
+
+function createEmptyStore(): AcademyStore {
+  const catalog = createSeedCatalog();
+  const learners = createSeedLearnerData(catalog.tracks);
+  return {
+    ...catalog,
+    tracks: catalog.tracks.map(normalizeTrackAccess),
+    ...learners,
+  };
+}
+
+function migrateStore(raw: Partial<AcademyStore> & Catalog): AcademyStore {
+  const tracks = (raw.tracks ?? []).map((track) =>
+    normalizeTrackAccess({
+      ...track,
+      accessType: track.accessType === "PAID" ? "PAID" : "FREE",
+      priceLabel: track.priceLabel ?? null,
+    }),
+  );
+  const hasLearners = Array.isArray(raw.learners) && raw.learners.length > 0;
+  const seeded = hasLearners ? null : createSeedLearnerData(tracks);
+  return {
+    tracks,
+    progress: raw.progress ?? [],
+    learners: hasLearners ? raw.learners! : seeded!.learners,
+    enrollments: hasLearners ? (raw.enrollments ?? []) : seeded!.enrollments,
+    activities: hasLearners ? (raw.activities ?? []) : seeded!.activities,
+  };
+}
+
+async function persist(store: AcademyStore): Promise<void> {
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(STORE_PATH, JSON.stringify(store, null, 2), "utf8");
+}
+
+async function ensureStore(): Promise<AcademyStore> {
   try {
     const raw = await readFile(STORE_PATH, "utf8");
-    return JSON.parse(raw) as Catalog;
+    const parsed = JSON.parse(raw) as Partial<AcademyStore> & Catalog;
+    const migrated = migrateStore(parsed);
+    const needsRewrite =
+      !parsed.learners?.length ||
+      parsed.tracks?.some((track) => !track.accessType);
+    if (needsRewrite) await persist(migrated);
+    return migrated;
   } catch {
-    const seed = createSeedCatalog();
+    const seed = createEmptyStore();
     await persist(seed);
     return seed;
   }
 }
 
-async function persist(catalog: Catalog): Promise<void> {
-  await mkdir(DATA_DIR, { recursive: true });
-  await writeFile(STORE_PATH, JSON.stringify(catalog, null, 2), "utf8");
-}
-
 export async function fileGetCatalog(): Promise<Catalog> {
-  return ensureStore();
+  const store = await ensureStore();
+  return { tracks: store.tracks, progress: store.progress };
 }
 
 export async function fileSaveCatalog(catalog: Catalog): Promise<void> {
-  await persist(catalog);
+  const store = await ensureStore();
+  store.tracks = catalog.tracks.map(normalizeTrackAccess);
+  store.progress = catalog.progress;
+  const trackIds = new Set(store.tracks.map((track) => track.id));
+  store.enrollments = store.enrollments.filter((item) => trackIds.has(item.trackId));
+  await persist(store);
 }
 
 export async function fileGetTracks(): Promise<Track[]> {
-  const catalog = await ensureStore();
-  return catalog.tracks.sort((a, b) => a.sortOrder - b.sortOrder);
+  const store = await ensureStore();
+  return store.tracks.sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 export async function fileGetTrackBySlug(slug: string): Promise<Track | null> {
-  const catalog = await ensureStore();
-  return catalog.tracks.find((track) => track.slug === slug) ?? null;
+  const store = await ensureStore();
+  return store.tracks.find((track) => track.slug === slug) ?? null;
 }
 
 export async function fileGetProgress(userId: string): Promise<UserProgress> {
-  const catalog = await ensureStore();
-  const existing = catalog.progress.find((item) => item.userId === userId);
+  const store = await ensureStore();
+  const existing = store.progress.find((item) => item.userId === userId);
   if (existing) return existing;
   const created: UserProgress = {
     id: `progress-${userId}`,
     userId,
-    trackId: catalog.tracks[0]?.id ?? null,
+    trackId: store.tracks[0]?.id ?? null,
     intake: null,
     completedLessonIds: [],
     labCheckpoints: {},
     practiceAttempts: [],
   };
-  catalog.progress.push(created);
-  await persist(catalog);
+  store.progress.push(created);
+  await persist(store);
   return created;
 }
 
 export async function fileSaveProgress(progress: UserProgress): Promise<void> {
-  const catalog = await ensureStore();
-  const index = catalog.progress.findIndex((item) => item.userId === progress.userId);
-  if (index >= 0) catalog.progress[index] = progress;
-  else catalog.progress.push(progress);
-  await persist(catalog);
+  const store = await ensureStore();
+  const index = store.progress.findIndex((item) => item.userId === progress.userId);
+  if (index >= 0) store.progress[index] = progress;
+  else store.progress.push(progress);
+  await persist(store);
 }
 
 export async function fileUpsertTrack(track: Track): Promise<void> {
-  const catalog = await ensureStore();
-  const index = catalog.tracks.findIndex((item) => item.id === track.id);
-  if (index >= 0) catalog.tracks[index] = track;
-  else catalog.tracks.push(track);
-  await persist(catalog);
+  const store = await ensureStore();
+  const next = normalizeTrackAccess(track);
+  const index = store.tracks.findIndex((item) => item.id === next.id);
+  if (index >= 0) store.tracks[index] = next;
+  else store.tracks.push(next);
+  await persist(store);
 }
 
 export async function fileDeleteTrack(trackId: string): Promise<void> {
-  const catalog = await ensureStore();
-  catalog.tracks = catalog.tracks.filter((track) => track.id !== trackId);
-  await persist(catalog);
+  const store = await ensureStore();
+  store.tracks = store.tracks.filter((track) => track.id !== trackId);
+  store.enrollments = store.enrollments.filter((item) => item.trackId !== trackId);
+  await persist(store);
+}
+
+export async function fileListLearners(): Promise<Learner[]> {
+  const store = await ensureStore();
+  return store.learners
+    .map(toPublicLearner)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function fileGetLearnerById(id: string): Promise<Learner | null> {
+  const store = await ensureStore();
+  const record = store.learners.find((item) => item.id === id);
+  return record ? toPublicLearner(record) : null;
+}
+
+export async function fileGetLearnerByEmail(email: string): Promise<LearnerRecord | null> {
+  const store = await ensureStore();
+  return (
+    store.learners.find((item) => item.email.toLowerCase() === email.toLowerCase()) ?? null
+  );
+}
+
+export async function fileCreateLearner(record: LearnerRecord): Promise<Learner> {
+  const store = await ensureStore();
+  store.learners.push(record);
+  await persist(store);
+  return toPublicLearner(record);
+}
+
+export async function fileUpdateLearner(
+  id: string,
+  patch: Partial<Pick<LearnerRecord, "status" | "lastActiveAt" | "name">>,
+): Promise<Learner | null> {
+  const store = await ensureStore();
+  const index = store.learners.findIndex((item) => item.id === id);
+  if (index < 0) return null;
+  store.learners[index] = { ...store.learners[index], ...patch };
+  await persist(store);
+  return toPublicLearner(store.learners[index]);
+}
+
+export async function fileListEnrollments(learnerId?: string): Promise<Enrollment[]> {
+  const store = await ensureStore();
+  return learnerId
+    ? store.enrollments.filter((item) => item.learnerId === learnerId)
+    : store.enrollments;
+}
+
+export async function fileUpsertEnrollment(enrollment: Enrollment): Promise<Enrollment> {
+  const store = await ensureStore();
+  const index = store.enrollments.findIndex(
+    (item) => item.learnerId === enrollment.learnerId && item.trackId === enrollment.trackId,
+  );
+  if (index >= 0) store.enrollments[index] = { ...store.enrollments[index], ...enrollment };
+  else store.enrollments.push(enrollment);
+  await persist(store);
+  return enrollment;
+}
+
+export async function fileDeleteEnrollment(learnerId: string, trackId: string): Promise<void> {
+  const store = await ensureStore();
+  store.enrollments = store.enrollments.filter(
+    (item) => !(item.learnerId === learnerId && item.trackId === trackId),
+  );
+  await persist(store);
+}
+
+export async function fileAddActivity(activity: LearnerActivity): Promise<void> {
+  const store = await ensureStore();
+  store.activities.push(activity);
+  const learner = store.learners.find((item) => item.id === activity.learnerId);
+  if (learner) learner.lastActiveAt = activity.createdAt;
+  await persist(store);
+}
+
+export async function fileListActivities(): Promise<LearnerActivity[]> {
+  const store = await ensureStore();
+  return store.activities;
+}
+
+export async function fileSetLearnerStatus(
+  id: string,
+  status: LearnerStatus,
+): Promise<Learner | null> {
+  return fileUpdateLearner(id, { status });
 }

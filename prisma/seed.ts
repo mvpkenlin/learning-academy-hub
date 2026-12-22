@@ -6,7 +6,7 @@ async function main() {
     throw new Error("DATABASE_URL is required to seed Azure SQL / SQL Server.");
   }
   await prismaReplaceCatalog(createSeedCatalog());
-  console.log("Seeded Practical AI Skills track.");
+  console.log("Seeded Practical AI Skills and AI Leadership Studio tracks.");
 }
 
 main().catch((error) => {

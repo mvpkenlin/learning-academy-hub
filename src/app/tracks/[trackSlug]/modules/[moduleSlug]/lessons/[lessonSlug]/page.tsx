@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { GuestStartCard } from "@/components/learning/guest-start-card";
 import { LearningStudio } from "@/components/learning/learning-studio";
-import { getCurrentUser } from "@/lib/auth";
+import { LockedTrackCard } from "@/components/learning/locked-track-card";
+import { PageContainer } from "@/components/layout/page-container";
 import { findLesson, getProgress, getTrackBySlug } from "@/lib/store";
+import { recordLessonView, resolveTrackGate } from "@/lib/track-gate";
 
 async function LessonContent({
   params,
@@ -14,7 +17,22 @@ async function LessonContent({
   if (!track) notFound();
   const { module: mod, lesson } = findLesson(track, moduleSlug, lessonSlug);
   if (!mod || !lesson) notFound();
-  const user = await getCurrentUser();
+  const nextPath = `/tracks/${track.slug}/modules/${mod.slug}/lessons/${lesson.slug}`;
+  const { user, decision } = await resolveTrackGate(track);
+
+  if (!decision.allowed) {
+    return (
+      <PageContainer>
+        {decision.reason === "guest" && track.accessType === "FREE" ? (
+          <GuestStartCard nextPath={nextPath} trackId={track.id} />
+        ) : (
+          <LockedTrackCard nextPath={nextPath} guest={!user.isAuthenticated} />
+        )}
+      </PageContainer>
+    );
+  }
+
+  await recordLessonView(track.id);
   const progress = await getProgress(user.id);
 
   return (
