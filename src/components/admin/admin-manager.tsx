@@ -932,7 +932,7 @@ export function AdminManager() {
                             ? {
                                 ...item,
                                 accessType: e.target.value === "PAID" ? "PAID" : "FREE",
-                                priceLabel: e.target.value === "PAID" ? item.priceLabel : null,
+                                priceLabel: item.priceLabel,
                               }
                             : item,
                         ),
