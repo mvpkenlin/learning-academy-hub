@@ -1,0 +1,40 @@
+import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/auth";
+import { getCatalog, saveCatalog } from "@/lib/store";
+import { sanitizeYoutubeUrl } from "@/lib/youtube";
+import type { Catalog, Track } from "@/lib/types";
+
+function sanitizeTrack(track: Track): Track {
+  return {
+    ...track,
+    modules: track.modules.map((mod) => ({
+      ...mod,
+      lessons: mod.lessons.map((lesson) => ({
+        ...lesson,
+        youtubeUrl: lesson.youtubeUrl ? sanitizeYoutubeUrl(lesson.youtubeUrl) : null,
+      })),
+    })),
+  };
+}
+
+export async function GET() {
+  await requireAdmin();
+  const catalog = await getCatalog();
+  return NextResponse.json(catalog);
+}
+
+export async function PUT(request: Request) {
+  await requireAdmin();
+  const body = (await request.json()) as Catalog;
+  if (!body?.tracks) {
+    return NextResponse.json({ ok: false }, { status: 400 });
+  }
+  const catalog: Catalog = {
+    tracks: body.tracks.map(sanitizeTrack),
+    progress: body.progress ?? [],
+  };
+  const existing = await getCatalog();
+  if (!catalog.progress.length) catalog.progress = existing.progress;
+  await saveCatalog(catalog);
+  return NextResponse.json({ ok: true });
+}

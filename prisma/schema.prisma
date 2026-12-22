@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model Track {
+  id          String        @id
+  slug        String        @unique
+  titleJson   String        @db.NVarChar(Max)
+  summaryJson String        @db.NVarChar(Max)
+  published   Boolean       @default(true)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  modules     Module[]
+  forumThreads ForumThread[]
+}
+
+model Module {
+  id          String     @id
+  trackId     String
+  slug        String
+  titleJson   String     @db.NVarChar(Max)
+  summaryJson String     @db.NVarChar(Max)
+  sortOrder   Int        @default(0)
+  track       Track      @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  lessons     Lesson[]
+  lab         Lab?
+  questions   Question[]
+
+  @@unique([trackId, slug])
+}
+
+model Lesson {
+  id               String  @id
+  moduleId         String
+  slug             String
+  titleJson        String  @db.NVarChar(Max)
+  summaryJson      String  @db.NVarChar(Max)
+  youtubeUrl       String? @db.NVarChar(500)
+  durationLabel    String  @db.NVarChar(50)
+  takeawaysJson    String  @db.NVarChar(Max)
+  timestampsJson   String  @db.NVarChar(Max)
+  readingNotesJson String  @db.NVarChar(Max)
+  sortOrder        Int     @default(0)
+  module           Module  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleId, slug])
+}
+
+model Lab {
+  id               String  @id
+  moduleId         String  @unique
+  titleJson        String  @db.NVarChar(Max)
+  summaryJson      String  @db.NVarChar(Max)
+  sandboxUrl       String? @db.NVarChar(500)
+  sandboxLabelJson String? @db.NVarChar(Max)
+  stepsJson        String  @db.NVarChar(Max)
+  module           Module  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+}
+
+model Question {
+  id              String @id
+  moduleId        String
+  promptJson      String @db.NVarChar(Max)
+  optionsJson     String @db.NVarChar(Max)
+  correctIndex    Int
+  explanationJson String @db.NVarChar(Max)
+  topicTagsJson   String @db.NVarChar(Max)
+  sortOrder       Int    @default(0)
+  module          Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+}
+
+model UserProgress {
+  id                       String   @id
+  userId                   String   @unique
+  trackId                  String?
+  intakeJson               String?  @db.NVarChar(Max)
+  completedLessonIdsJson   String   @db.NVarChar(Max)
+  labCheckpointsJson       String   @db.NVarChar(Max)
+  practiceAttemptsJson     String   @db.NVarChar(Max)
+  updatedAt                DateTime @updatedAt
+}
+
+/// Phase 3 community forum — schema ready, UI not shipped in V1.
+model ForumThread {
+  id        String      @id
+  trackId   String?
+  moduleId  String?
+  title     String      @db.NVarChar(300)
+  authorId  String      @db.NVarChar(100)
+  createdAt DateTime    @default(now())
+  track     Track?      @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  posts     ForumPost[]
+}
+
+/// Phase 3 community forum posts — schema ready, UI not shipped in V1.
+model ForumPost {
+  id        String      @id
+  threadId  String
+  authorId  String      @db.NVarChar(100)
+  body      String      @db.NVarChar(Max)
+  createdAt DateTime    @default(now())
+  thread    ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+}
