@@ -2,9 +2,7 @@ name: Azure deploy
 
 on:
   push:
-    branches: [main]
   pull_request:
-    branches: [main]
 
 jobs:
   build:
@@ -39,8 +37,20 @@ jobs:
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+      - name: Check Azure deploy secrets
+        id: creds
+        env:
+          PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          APP_NAME: ${{ secrets.AZURE_WEBAPP_NAME }}
+        run: |
+          if [ -n "$PUBLISH_PROFILE" ] && [ -n "$APP_NAME" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping Azure deploy because AZURE_WEBAPP_NAME or AZURE_WEBAPP_PUBLISH_PROFILE is not set."
+          fi
       - name: Deploy to Azure App Service
-        if: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE != '' }}
+        if: steps.creds.outputs.ready == 'true'
         uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
