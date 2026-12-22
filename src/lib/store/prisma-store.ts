@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { BRAND_LOGO_SETTING_KEY } from "@/lib/branding";
 import { createSeedCatalog } from "@/lib/seed-content";
 import type {
   Catalog,
@@ -350,4 +351,28 @@ export async function prismaDeleteTrack(trackId: string): Promise<void> {
 
 export async function prismaReplaceCatalog(catalog: Catalog): Promise<void> {
   await writeCatalog(catalog);
+}
+
+export async function prismaGetBrandLogo(): Promise<string | null> {
+  const prisma = getPrisma();
+  const row = await prisma.siteSetting.findUnique({
+    where: { key: BRAND_LOGO_SETTING_KEY },
+  });
+  return row?.value ?? null;
+}
+
+export async function prismaSaveBrandLogo(dataUrl: string): Promise<void> {
+  const prisma = getPrisma();
+  await prisma.siteSetting.upsert({
+    where: { key: BRAND_LOGO_SETTING_KEY },
+    update: { value: dataUrl },
+    create: { key: BRAND_LOGO_SETTING_KEY, value: dataUrl },
+  });
+}
+
+export async function prismaClearBrandLogo(): Promise<void> {
+  const prisma = getPrisma();
+  await prisma.siteSetting.deleteMany({
+    where: { key: BRAND_LOGO_SETTING_KEY },
+  });
 }
