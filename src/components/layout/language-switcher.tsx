@@ -15,7 +15,7 @@ export function LanguageSwitcher() {
 
   return (
     <div
-      className="flex items-center gap-1 rounded-lg border border-border bg-background p-0.5"
+      className="flex items-center gap-0.5 rounded-xl border border-border/80 bg-background/80 p-0.5 shadow-sm"
       role="group"
       aria-label={dict.nav.language}
     >
