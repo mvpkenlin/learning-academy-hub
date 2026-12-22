@@ -10,7 +10,7 @@ export function YoutubePlayer({ url, title }: { url: string | null; title: strin
 
   if (!embed) {
     return (
-      <div className="rounded-xl border border-dashed border-border bg-muted/40 p-6">
+      <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-6">
         <h3 className="font-medium">{dict.lesson.videoMissingTitle}</h3>
         <p className="mt-2 text-sm text-muted-foreground">{dict.lesson.videoMissingBody}</p>
         <p className="mt-2 text-sm text-muted-foreground">{dict.lesson.pasteHint}</p>
@@ -32,8 +32,8 @@ export function YoutubePlayer({ url, title }: { url: string | null; title: strin
   }
 
   return (
-    <div className="overflow-hidden rounded-xl bg-black shadow-sm">
-      <div className="relative aspect-video w-full">
+    <div className="overflow-hidden rounded-[1.25rem] bg-zinc-950 p-1.5 shadow-2xl ring-1 ring-black/20">
+      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black">
         <iframe
           className="absolute inset-0 h-full w-full"
           src={embed}

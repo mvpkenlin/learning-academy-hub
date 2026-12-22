@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ArrowLeft, Clapperboard, FlaskConical, Target } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageContainer } from "@/components/layout/page-container";
 import { getRequestDictionary } from "@/lib/locale";
 import { findModule, getTrackBySlug } from "@/lib/store";
 import { tContent } from "@/lib/types";
@@ -19,57 +21,78 @@ async function ModuleContent({
   if (!track) notFound();
   const mod = findModule(track, moduleSlug);
   if (!mod) notFound();
+  const firstLesson = mod.lessons.slice().sort((a, b) => a.sortOrder - b.sortOrder)[0];
 
   return (
-    <div className="space-y-6">
-      <Link href={`/tracks/${track.slug}`} className="text-sm underline underline-offset-4">
+    <PageContainer className="space-y-8">
+      <Link
+        href={`/tracks/${track.slug}`}
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" />
         {dict.module.backToTrack}
       </Link>
-      <div>
-        <h1 className="text-3xl font-semibold">{tContent(mod.title, locale)}</h1>
-        <p className="mt-2 text-muted-foreground">{tContent(mod.summary, locale)}</p>
+      <div className="space-y-3">
+        <h1 className="text-3xl font-semibold sm:text-4xl">{tContent(mod.title, locale)}</h1>
+        <p className="max-w-3xl text-muted-foreground">{tContent(mod.summary, locale)}</p>
       </div>
       <div className="flex flex-wrap gap-2">
+        {firstLesson ? (
+          <Link
+            href={`/tracks/${track.slug}/modules/${mod.slug}/lessons/${firstLesson.slug}`}
+            className={cn(buttonVariants())}
+          >
+            <Clapperboard />
+            {dict.module.startLesson}
+          </Link>
+        ) : null}
         {mod.lab ? (
           <Link
             href={`/tracks/${track.slug}/modules/${mod.slug}/lab`}
             className={cn(buttonVariants({ variant: "outline" }))}
           >
+            <FlaskConical />
             {dict.module.openLab}
           </Link>
         ) : null}
         <Link
           href={`/tracks/${track.slug}/modules/${mod.slug}/practice`}
-          className={cn(buttonVariants())}
+          className={cn(buttonVariants({ variant: "outline" }))}
         >
+          <Target />
           {dict.module.startPractice}
         </Link>
       </div>
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">{dict.module.lessons}</h2>
-        {mod.lessons
-          .slice()
-          .sort((a, b) => a.sortOrder - b.sortOrder)
-          .map((lesson) => (
-            <Card key={lesson.id}>
-              <CardHeader>
-                <CardTitle className="text-base">{tContent(lesson.title, locale)}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  {tContent(lesson.summary, locale)}
-                </p>
-                <Link
-                  href={`/tracks/${track.slug}/modules/${mod.slug}/lessons/${lesson.slug}`}
-                  className={cn(buttonVariants({ variant: "outline" }))}
-                >
-                  {dict.module.startLesson}
-                </Link>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="grid gap-3">
+          {mod.lessons
+            .slice()
+            .sort((a, b) => a.sortOrder - b.sortOrder)
+            .map((lesson, index) => (
+              <Card key={lesson.id} className="interactive-card">
+                <CardHeader>
+                  <p className="text-xs text-muted-foreground">
+                    {String(index + 1).padStart(2, "0")} · {lesson.durationLabel}
+                  </p>
+                  <CardTitle className="text-base">{tContent(lesson.title, locale)}</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-muted-foreground">
+                    {tContent(lesson.summary, locale)}
+                  </p>
+                  <Link
+                    href={`/tracks/${track.slug}/modules/${mod.slug}/lessons/${lesson.slug}`}
+                    className={cn(buttonVariants({ variant: "outline" }), "shrink-0")}
+                  >
+                    {dict.module.startLesson}
+                  </Link>
+                </CardContent>
+              </Card>
+            ))}
+        </div>
       </section>
-    </div>
+    </PageContainer>
   );
 }
 
@@ -79,7 +102,7 @@ export default function ModulePage({
   params: Promise<{ trackSlug: string; moduleSlug: string }>;
 }) {
   return (
-    <Suspense fallback={<p>Loading…</p>}>
+    <Suspense fallback={<p className="p-6">Loading…</p>}>
       <ModuleContent params={params} />
     </Suspense>
   );

@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { useLocale } from "@/components/layout/locale-provider";
 import type {
   IntakeAnswers,
@@ -15,6 +17,7 @@ import type {
 export function IntakeQuiz() {
   const { dict, t } = useLocale();
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Partial<IntakeAnswers>>({});
   const [saving, setSaving] = useState(false);
@@ -67,27 +70,29 @@ export function IntakeQuiz() {
   }
 
   return (
-    <Card className="mx-auto max-w-2xl">
-      <CardHeader>
+    <Card className="surface-card mx-auto max-w-2xl">
+      <CardHeader className="space-y-3">
         <p className="text-xs text-muted-foreground">
           {t(dict.intake.step, { current: step + 1 })}
         </p>
+        <Progress value={((step + 1) / 3) * 100} />
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {options.map((option) => (
-          <button
+          <motion.button
             key={option.id}
             type="button"
             onClick={() => choose(option.id)}
-            className={`w-full rounded-lg border px-4 py-3 text-left text-sm transition ${
+            whileTap={reduceMotion ? undefined : { scale: 0.99 }}
+            className={`w-full rounded-xl border px-4 py-3 text-left text-sm transition ${
               selected === option.id
-                ? "border-primary bg-primary/5"
+                ? "border-primary bg-primary/5 shadow-sm"
                 : "border-border hover:bg-muted"
             }`}
           >
             {option.label}
-          </button>
+          </motion.button>
         ))}
         <div className="flex justify-between pt-2">
           <Button
