@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { grantTrackAccess } from "@/lib/learner-service";
+import {
+  grantModuleAccess,
+  grantPaidModulesForTrack,
+  revokePaidModulesForTrack,
+} from "@/lib/learner-service";
 import {
   deleteEnrollment,
   getLearnerById,
@@ -29,8 +33,10 @@ export async function PATCH(
   const { id } = await context.params;
   const body = (await request.json()) as {
     status?: LearnerStatus;
-    grantTrackId?: string;
-    revokeTrackId?: string;
+    grantModuleId?: string;
+    revokeModuleId?: string;
+    grantPaidTrackId?: string;
+    revokePaidTrackId?: string;
   };
   const learner = await getLearnerById(id);
   if (!learner) return NextResponse.json({ ok: false }, { status: 404 });
@@ -38,14 +44,32 @@ export async function PATCH(
   if (body.status === "ACTIVE" || body.status === "SUSPENDED") {
     await setLearnerStatus(id, body.status);
   }
-  if (body.grantTrackId) {
-    const result = await grantTrackAccess({ learnerId: id, trackId: body.grantTrackId });
+  if (body.grantModuleId) {
+    const result = await grantModuleAccess({ learnerId: id, moduleId: body.grantModuleId });
     if ("error" in result) {
       return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     }
   }
-  if (body.revokeTrackId) {
-    await deleteEnrollment(id, body.revokeTrackId);
+  if (body.revokeModuleId) {
+    await deleteEnrollment(id, body.revokeModuleId);
+  }
+  if (body.grantPaidTrackId) {
+    const result = await grantPaidModulesForTrack({
+      learnerId: id,
+      trackId: body.grantPaidTrackId,
+    });
+    if ("error" in result) {
+      return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
+    }
+  }
+  if (body.revokePaidTrackId) {
+    const result = await revokePaidModulesForTrack({
+      learnerId: id,
+      trackId: body.revokePaidTrackId,
+    });
+    if ("error" in result) {
+      return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
+    }
   }
 
   const next = await getLearnerById(id);

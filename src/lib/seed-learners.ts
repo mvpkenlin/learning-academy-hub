@@ -74,13 +74,17 @@ export function createSeedLearnerData(
   activities: LearnerActivity[];
 } {
   const passwordHash = hashPassword(PREVIEW_LEARNER_PASSWORD);
-  const freeTrack = tracks.find((track) => track.accessType !== "PAID") ?? tracks[0];
-  const paidTrack = tracks.find((track) => track.accessType === "PAID") ?? null;
+  const freeModules = tracks.flatMap((track) =>
+    track.modules.filter((mod) => mod.accessType !== "PAID"),
+  );
+  const paidModules = tracks.flatMap((track) =>
+    track.modules.filter((mod) => mod.accessType === "PAID"),
+  );
   const learners: LearnerRecord[] = [];
   const enrollments: Enrollment[] = [];
   const activities: LearnerActivity[] = [];
 
-  for (const sample of SAMPLE_LEARNERS) {
+  for (const [sampleIndex, sample] of SAMPLE_LEARNERS.entries()) {
     const createdAt = monthsAgoDate(now, sample.monthsAgo, sample.dayOffset);
     const lastActiveDays = Math.min(...sample.activityDaysAgo);
     const lastActiveAt = daysAgo(now, lastActiveDays, 16);
@@ -94,23 +98,30 @@ export function createSeedLearnerData(
       lastActiveAt: lastActiveAt.toISOString(),
     });
 
-    if (freeTrack) {
+    for (const mod of freeModules) {
       enrollments.push({
-        id: `enr-${sample.id}-${freeTrack.id}`,
+        id: `enr-${sample.id}-${mod.id}`,
         learnerId: sample.id,
-        trackId: freeTrack.id,
+        moduleId: mod.id,
         grantedBy: "SELF_FREE",
         createdAt: createdAt.toISOString(),
       });
     }
-    if (sample.paid && paidTrack) {
-      enrollments.push({
-        id: `enr-${sample.id}-${paidTrack.id}`,
-        learnerId: sample.id,
-        trackId: paidTrack.id,
-        grantedBy: "ADMIN",
-        createdAt: daysAgo(now, Math.max(1, lastActiveDays + 2), 11).toISOString(),
+
+    if (sample.paid) {
+      const granted = paidModules.filter((_, index) => {
+        if (sampleIndex % 2 === 0) return true;
+        return index % 2 === 0;
       });
+      for (const mod of granted) {
+        enrollments.push({
+          id: `enr-${sample.id}-${mod.id}`,
+          learnerId: sample.id,
+          moduleId: mod.id,
+          grantedBy: "ADMIN",
+          createdAt: daysAgo(now, Math.max(1, lastActiveDays + 2), 11).toISOString(),
+        });
+      }
     }
 
     let index = 0;
@@ -131,21 +142,20 @@ export function createSeedLearnerData(
       const at = daysAgo(now, days, 11 + (index % 5));
       if (at.getTime() < createdAt.getTime()) continue;
       pushEvent("LOGIN", at, null);
-      if (freeTrack) {
-        pushEvent("LESSON_VIEW", new Date(at.getTime() + 20 * 60_000), freeTrack.id);
+      tracks.forEach((track, trackIndex) => {
+        if (!sample.paid && trackIndex > 0 && days % 2 === 1) return;
+        const offset = 20 + trackIndex * 30;
+        pushEvent("LESSON_VIEW", new Date(at.getTime() + offset * 60_000), track.id);
         if (days % 2 === 0) {
-          pushEvent("LESSON_COMPLETE", new Date(at.getTime() + 45 * 60_000), freeTrack.id);
+          pushEvent("LESSON_COMPLETE", new Date(at.getTime() + (offset + 25) * 60_000), track.id);
         }
         if (days % 3 === 0) {
-          pushEvent("LAB_PROGRESS", new Date(at.getTime() + 70 * 60_000), freeTrack.id);
+          pushEvent("LAB_PROGRESS", new Date(at.getTime() + (offset + 50) * 60_000), track.id);
         }
         if (days % 4 === 0) {
-          pushEvent("QUIZ_SUBMIT", new Date(at.getTime() + 90 * 60_000), freeTrack.id);
+          pushEvent("QUIZ_SUBMIT", new Date(at.getTime() + (offset + 70) * 60_000), track.id);
         }
-      }
-      if (sample.paid && paidTrack && days <= 28) {
-        pushEvent("LESSON_VIEW", new Date(at.getTime() + 110 * 60_000), paidTrack.id);
-      }
+      });
     }
   }
 

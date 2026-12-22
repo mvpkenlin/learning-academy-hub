@@ -6,13 +6,13 @@ import { cn } from "cn";
 
 export async function GuestStartCard({
   nextPath,
-  trackId,
+  moduleId,
 }: {
   nextPath: string;
-  trackId: string;
+  moduleId: string;
 }) {
   const { dict } = await getRequestDictionary();
-  const query = `next=${encodeURIComponent(nextPath)}&trackId=${encodeURIComponent(trackId)}`;
+  const query = `next=${encodeURIComponent(nextPath)}&moduleId=${encodeURIComponent(moduleId)}`;
   return (
     <Card className="surface-card mx-auto max-w-xl">
       <CardHeader>

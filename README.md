@@ -15,10 +15,10 @@ Open [http://localhost:3000](http://localhost:3000). If `DATABASE_URL` is unset,
 
 - 3-language switcher: Traditional Chinese, Simplified Chinese, English
 - Quick intake quiz that recommends a starting module
-- Seeded Practical AI Skills track with 5 modules, lessons, guided labs, and original practice tests
+- Seeded Practical AI Skills track plus sample MOC tracks AI-901 and AI-103, with module-level Free/Paid access
 - Responsive YouTube player using `youtube-nocookie.com`
 - Learner registration and sign-in at `/register` and `/login`
-- Free vs paid track access, with admin grants for paid tracks
+- Free vs paid module access, with admin grants for paid modules
 - Admin Content Manager at `/admin` for tracks, modules, lessons, labs, questions, learners, and reports
 - Admin **Settings** for uploading, previewing, and resetting the top-left brand logo
 - Prisma schema for Azure SQL, including Phase 3 `ForumThread` / `ForumPost`
@@ -130,7 +130,7 @@ In Local Preview Mode the logo is stored in `.data/site-settings.json`. With `DA
 | `npx tsc --noEmit` | Typecheck |
 | `npm run build` | Production build |
 | `npx prisma db push` | Create/update Azure SQL or local SQL Server tables |
-| `npx prisma db seed` | Load the Practical AI Skills seed |
+| `npx prisma db seed` | Load Practical AI Skills, AI-901, and AI-103 |
 
 ## Azure CI/CD
 

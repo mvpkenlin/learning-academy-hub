@@ -39,6 +39,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useLocale } from "@/components/layout/locale-provider";
+import { deriveTrackAccessSummary, formatTrackAccessSummary } from "@/lib/access";
 import { loc, tContent, type Catalog, type LocalizedText, type Track } from "@/lib/types";
 import { parseYoutubeUrl } from "@/lib/youtube";
 import { cn } from "cn";
@@ -105,6 +106,7 @@ export function AdminManager() {
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
   const [editingLab, setEditingLab] = useState(false);
   const [editingTrack, setEditingTrack] = useState(false);
+  const [editingModule, setEditingModule] = useState(false);
 
   useEffect(() => {
     void fetch("/api/admin/catalog")
@@ -112,8 +114,11 @@ export function AdminManager() {
       .then((data: Catalog) => {
         const tracks = data.tracks.map((track) => ({
           ...track,
-          accessType: (track.accessType === "PAID" ? "PAID" : "FREE") as Track["accessType"],
-          priceLabel: track.priceLabel ?? null,
+          modules: track.modules.map((mod) => ({
+            ...mod,
+            accessType: (mod.accessType === "PAID" ? "PAID" : "FREE") as Track["modules"][number]["accessType"],
+            priceLabel: mod.priceLabel ?? null,
+          })),
         }));
         setCatalog({ ...data, tracks });
         setTrackId(tracks[0]?.id ?? "");
@@ -196,8 +201,6 @@ export function AdminManager() {
       summary: loc("Describe this track.", "描述此軌道。", "描述此轨道。"),
       published: false,
       sortOrder: catalog.tracks.length + 1,
-      accessType: "FREE",
-      priceLabel: null,
       modules: [],
     };
     setCatalog({ ...catalog, tracks: [...catalog.tracks, next] });
@@ -220,6 +223,8 @@ export function AdminManager() {
           title: loc("New module", "新單元", "新单元"),
           summary: loc("Module summary", "單元摘要", "单元摘要"),
           sortOrder: current.modules.length + 1,
+          accessType: "FREE",
+          priceLabel: null,
           lessons: [],
           lab: {
             id: `lab-${id}`,
@@ -235,6 +240,7 @@ export function AdminManager() {
       ],
     }));
     setModuleId(id);
+    setEditingModule(true);
   }
 
   function createLesson() {
@@ -584,8 +590,13 @@ export function AdminManager() {
                     >
                       <span className="flex items-center justify-between gap-2">
                         <span>{tContent(item.title, locale)}</span>
-                        <Badge variant={item.accessType === "PAID" ? "secondary" : "outline"}>
-                          {item.accessType === "PAID" ? dict.access.paid : dict.access.free}
+                        <Badge variant="outline">
+                          {formatTrackAccessSummary(deriveTrackAccessSummary(item.modules), {
+                            free: dict.access.free,
+                            paid: dict.access.paid,
+                            freemium: dict.access.freemium,
+                            freePaidCounts: dict.access.freePaidSummary,
+                          })}
                         </Badge>
                       </span>
                     </button>
@@ -597,9 +608,13 @@ export function AdminManager() {
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div className="flex items-center gap-2">
                       <CardTitle>{dict.admin.tracks}</CardTitle>
-                      <Badge variant={track.accessType === "PAID" ? "secondary" : "outline"}>
-                        {track.accessType === "PAID" ? dict.access.paid : dict.access.free}
-                        {track.priceLabel ? ` · ${track.priceLabel}` : ""}
+                      <Badge variant="outline">
+                        {formatTrackAccessSummary(deriveTrackAccessSummary(track.modules), {
+                          free: dict.access.free,
+                          paid: dict.access.paid,
+                          freemium: dict.access.freemium,
+                          freePaidCounts: dict.access.freePaidSummary,
+                        })}
                       </Badge>
                     </div>
                     <Button type="button" size="sm" variant="outline" onClick={() => setEditingTrack(true)}>
@@ -627,38 +642,6 @@ export function AdminManager() {
                         {track.published ? dict.admin.publishedYes : dict.admin.publishedNo}
                       </span>
                     </div>
-                    <div className="space-y-1.5">
-                      <Label>{dict.admin.accessType}</Label>
-                      <select
-                        className="h-8 w-full rounded-lg border border-input bg-background px-2 text-sm"
-                        value={track.accessType ?? "FREE"}
-                        onChange={(e) =>
-                          updateTrack((current) => ({
-                            ...current,
-                            accessType: e.target.value === "PAID" ? "PAID" : "FREE",
-                            priceLabel: e.target.value === "PAID" ? current.priceLabel : null,
-                          }))
-                        }
-                      >
-                        <option value="FREE">{dict.admin.freeTrack}</option>
-                        <option value="PAID">{dict.admin.paidTrack}</option>
-                      </select>
-                    </div>
-                    {track.accessType === "PAID" ? (
-                      <div className="space-y-1.5">
-                        <Label>{dict.admin.priceLabel}</Label>
-                        <Input
-                          value={track.priceLabel ?? ""}
-                          placeholder="HK$1,800"
-                          onChange={(e) =>
-                            updateTrack((current) => ({
-                              ...current,
-                              priceLabel: e.target.value || null,
-                            }))
-                          }
-                        />
-                      </div>
-                    ) : null}
                     <LocalizedFields
                       kind="title"
                       value={track.title}
@@ -684,6 +667,7 @@ export function AdminManager() {
                         <thead className="text-xs text-muted-foreground">
                           <tr>
                             <th className="py-2 pr-3">{dict.admin.modules}</th>
+                            <th className="py-2 pr-3">{dict.admin.accessType}</th>
                             <th className="py-2 pr-3">{dict.admin.lessons}</th>
                             <th className="py-2">{dict.admin.questions}</th>
                           </tr>
@@ -699,6 +683,12 @@ export function AdminManager() {
                               onClick={() => setModuleId(item.id)}
                             >
                               <td className="py-2 pr-3 font-medium">{tContent(item.title, locale)}</td>
+                              <td className="py-2 pr-3">
+                                <Badge variant={item.accessType === "PAID" ? "secondary" : "default"}>
+                                  {item.accessType === "PAID" ? dict.access.paid : dict.access.free}
+                                  {item.priceLabel ? ` · ${item.priceLabel}` : ""}
+                                </Badge>
+                              </td>
                               <td className="py-2 pr-3">{item.lessons.length}</td>
                               <td className="py-2">{item.questions.length}</td>
                             </tr>
@@ -708,6 +698,11 @@ export function AdminManager() {
                     </div>
                     {mod ? (
                       <div className="space-y-3 rounded-xl border border-border p-3">
+                        <div className="flex justify-end">
+                          <Button type="button" size="sm" variant="outline" onClick={() => setEditingModule(true)}>
+                            {dict.admin.editModule}
+                          </Button>
+                        </div>
                         <div>
                           <Label>{dict.admin.slug}</Label>
                           <Input
@@ -890,33 +885,78 @@ export function AdminManager() {
                     }
                   />
                 </div>
+                <LocalizedFields
+                  kind="title"
+                  value={track.title}
+                  onChange={(title) => updateTrack((current) => ({ ...current, title }))}
+                />
+              </div>
+            </>
+          ) : null}
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={editingModule && Boolean(mod)} onOpenChange={(open) => !open && setEditingModule(false)}>
+        <SheetContent>
+          {mod ? (
+            <>
+              <SheetHeader>
+                <SheetTitle>{dict.admin.editModule}</SheetTitle>
+                <SheetDescription>{tContent(mod.title, locale)}</SheetDescription>
+              </SheetHeader>
+              <div className="space-y-3">
+                <div>
+                  <Label>{dict.admin.slug}</Label>
+                  <Input
+                    value={mod.slug}
+                    onChange={(e) =>
+                      updateTrack((current) => ({
+                        ...current,
+                        modules: current.modules.map((item) =>
+                          item.id === mod.id ? { ...item, slug: e.target.value } : item,
+                        ),
+                      }))
+                    }
+                  />
+                </div>
                 <div className="space-y-1.5">
                   <Label>{dict.admin.accessType}</Label>
                   <select
                     className="h-8 w-full rounded-lg border border-input bg-background px-2 text-sm"
-                    value={track.accessType ?? "FREE"}
+                    value={mod.accessType ?? "FREE"}
                     onChange={(e) =>
                       updateTrack((current) => ({
                         ...current,
-                        accessType: e.target.value === "PAID" ? "PAID" : "FREE",
-                        priceLabel: e.target.value === "PAID" ? current.priceLabel : null,
+                        modules: current.modules.map((item) =>
+                          item.id === mod.id
+                            ? {
+                                ...item,
+                                accessType: e.target.value === "PAID" ? "PAID" : "FREE",
+                                priceLabel: e.target.value === "PAID" ? item.priceLabel : null,
+                              }
+                            : item,
+                        ),
                       }))
                     }
                   >
-                    <option value="FREE">{dict.admin.freeTrack}</option>
-                    <option value="PAID">{dict.admin.paidTrack}</option>
+                    <option value="FREE">{dict.admin.freeModule}</option>
+                    <option value="PAID">{dict.admin.paidModule}</option>
                   </select>
                 </div>
-                {track.accessType === "PAID" ? (
+                {mod.accessType === "PAID" ? (
                   <div className="space-y-1.5">
                     <Label>{dict.admin.priceLabel}</Label>
                     <Input
-                      value={track.priceLabel ?? ""}
-                      placeholder="HK$1,800"
+                      value={mod.priceLabel ?? ""}
+                      placeholder="HK$800"
                       onChange={(e) =>
                         updateTrack((current) => ({
                           ...current,
-                          priceLabel: e.target.value || null,
+                          modules: current.modules.map((item) =>
+                            item.id === mod.id
+                              ? { ...item, priceLabel: e.target.value || null }
+                              : item,
+                          ),
                         }))
                       }
                     />
@@ -925,8 +965,15 @@ export function AdminManager() {
                 ) : null}
                 <LocalizedFields
                   kind="title"
-                  value={track.title}
-                  onChange={(title) => updateTrack((current) => ({ ...current, title }))}
+                  value={mod.title}
+                  onChange={(title) =>
+                    updateTrack((current) => ({
+                      ...current,
+                      modules: current.modules.map((item) =>
+                        item.id === mod.id ? { ...item, title } : item,
+                      ),
+                    }))
+                  }
                 />
               </div>
             </>

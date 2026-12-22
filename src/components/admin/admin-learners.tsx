@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { useLocale } from "@/components/layout/locale-provider";
+import { deriveTrackAccessSummary, formatTrackAccessSummary } from "@/lib/access";
 import { tContent, type Enrollment, type Learner, type Track } from "@/lib/types";
 
 interface LearnersPayload {
@@ -196,36 +197,87 @@ export function AdminLearners({ tracks }: { tracks: Track[] }) {
                       : dict.admin.statusSuspended}
                   </span>
                 </div>
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">{dict.admin.enrolledTracks}</p>
+                <div className="space-y-3">
+                  <p className="text-sm font-medium">{dict.admin.paidModules}</p>
                   {tracks.map((track) => {
-                    const enrolled = selectedEnrollments.some((item) => item.trackId === track.id);
+                    const paidModules = track.modules.filter((mod) => mod.accessType === "PAID");
+                    const grantedCount = paidModules.filter((mod) =>
+                      selectedEnrollments.some((item) => item.moduleId === mod.id),
+                    ).length;
                     return (
-                      <div
-                        key={track.id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"
-                      >
-                        <div>
-                          <p className="text-sm font-medium">{tContent(track.title, locale)}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {track.accessType === "PAID" ? dict.access.paid : dict.access.free}
-                            {track.priceLabel ? ` · ${track.priceLabel}` : ""}
-                          </p>
+                      <div key={track.id} className="space-y-2 rounded-xl border border-border p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-medium">{tContent(track.title, locale)}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {formatTrackAccessSummary(deriveTrackAccessSummary(track.modules), {
+                                free: dict.access.free,
+                                paid: dict.access.paid,
+                                freemium: dict.access.freemium,
+                                freePaidCounts: dict.access.freePaidSummary,
+                              })}
+                            </p>
+                          </div>
+                          {paidModules.length > 0 ? (
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => void patch({ grantPaidTrackId: track.id })}
+                              >
+                                {dict.admin.grantAllPaid}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void patch({ revokePaidTrackId: track.id })}
+                              >
+                                {dict.admin.revokeAllPaid}
+                              </Button>
+                            </div>
+                          ) : null}
                         </div>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={enrolled ? "outline" : "default"}
-                          onClick={() =>
-                            void patch(
-                              enrolled
-                                ? { revokeTrackId: track.id }
-                                : { grantTrackId: track.id },
-                            )
-                          }
-                        >
-                          {enrolled ? dict.admin.revokeAccess : dict.admin.grantAccess}
-                        </Button>
+                        {paidModules.map((mod) => {
+                          const enrolled = selectedEnrollments.some(
+                            (item) => item.moduleId === mod.id,
+                          );
+                          return (
+                            <div
+                              key={mod.id}
+                              className="flex items-center justify-between gap-3 rounded-lg bg-muted/40 px-3 py-2"
+                            >
+                              <div>
+                                <p className="text-sm">{tContent(mod.title, locale)}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {dict.access.paid}
+                                  {mod.priceLabel ? ` · ${mod.priceLabel}` : ""}
+                                </p>
+                              </div>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={enrolled ? "outline" : "default"}
+                                onClick={() =>
+                                  void patch(
+                                    enrolled
+                                      ? { revokeModuleId: mod.id }
+                                      : { grantModuleId: mod.id },
+                                  )
+                                }
+                              >
+                                {enrolled ? dict.admin.revokeAccess : dict.admin.grantAccess}
+                              </Button>
+                            </div>
+                          );
+                        })}
+                        {paidModules.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">{dict.access.free}</p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            {grantedCount}/{paidModules.length} {dict.admin.paidModules}
+                          </p>
+                        )}
                       </div>
                     );
                   })}

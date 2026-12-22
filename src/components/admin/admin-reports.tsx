@@ -14,6 +14,7 @@ import {
   type ActivePreset,
   type LearnerReport,
 } from "@/lib/reports";
+import { formatTrackAccessSummary } from "@/lib/access";
 import { tContent } from "@/lib/types";
 import { cn } from "cn";
 
@@ -264,9 +265,13 @@ export function AdminReports() {
                   <tr key={row.trackId} className="border-t border-border/70">
                     <td className="py-2 pr-3 font-medium">{tContent(row.title, locale)}</td>
                     <td className="py-2 pr-3">
-                      <Badge variant={row.accessType === "PAID" ? "secondary" : "default"}>
-                        {row.accessType === "PAID" ? dict.access.paid : dict.access.free}
-                        {row.priceLabel ? ` · ${row.priceLabel}` : ""}
+                      <Badge variant={row.accessSummary.kind === "FREE" ? "default" : "secondary"}>
+                        {formatTrackAccessSummary(row.accessSummary, {
+                          free: dict.access.free,
+                          paid: dict.access.paid,
+                          freemium: dict.access.freemium,
+                          freePaidCounts: dict.access.freePaidSummary,
+                        })}
                       </Badge>
                     </td>
                     <td className="py-2 pr-3">{row.enrolledLearners}</td>

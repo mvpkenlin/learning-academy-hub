@@ -9,6 +9,11 @@ function sanitizeTrack(track: Track): Track {
     ...normalizeTrackAccess(track),
     modules: track.modules.map((mod) => ({
       ...mod,
+      accessType: mod.accessType === "PAID" ? "PAID" : "FREE",
+      priceLabel:
+        mod.accessType === "PAID" && mod.priceLabel?.trim()
+          ? mod.priceLabel.trim()
+          : null,
       lessons: mod.lessons.map((lesson) => ({
         ...lesson,
         youtubeUrl: lesson.youtubeUrl ? sanitizeYoutubeUrl(lesson.youtubeUrl) : null,

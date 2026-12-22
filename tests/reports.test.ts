@@ -5,10 +5,32 @@ import {
   resolveNewLearnerWindow,
   toDateInputValue,
 } from "../src/lib/reports";
-import type { Enrollment, Learner, LearnerActivity, Track } from "../src/lib/types";
+import { createSeedCatalog } from "../src/lib/seed-content";
+import { createSeedLearnerData } from "../src/lib/seed-learners";
+import type { Enrollment, Learner, LearnerActivity, Module, Track } from "../src/lib/types";
 import { loc } from "../src/lib/types";
 
 const now = new Date(2026, 11, 22, 15, 0, 0, 0);
+
+function emptyModule(
+  id: string,
+  trackId: string,
+  accessType: Module["accessType"],
+): Module {
+  return {
+    id,
+    trackId,
+    slug: id,
+    title: loc(id, id, id),
+    summary: loc(id, id, id),
+    sortOrder: 1,
+    accessType,
+    priceLabel: accessType === "PAID" ? "HK$800" : null,
+    lessons: [],
+    lab: null,
+    questions: [],
+  };
+}
 
 describe("active user date windows", () => {
   it("calculates every requested preset", () => {
@@ -54,42 +76,70 @@ describe("learner report aggregation", () => {
   ];
   const tracks: Track[] = [
     {
-      id: "free",
-      slug: "free",
-      title: loc("Free", "免費", "免费"),
-      summary: loc("Free", "免費", "免费"),
+      id: "practical",
+      slug: "practical-ai-skills",
+      title: loc("Practical AI Skills", "實用 AI 技能", "实用 AI 技能"),
+      summary: loc("Practical", "實用", "实用"),
       published: true,
       sortOrder: 1,
-      accessType: "FREE",
-      priceLabel: null,
-      modules: [],
+      modules: [
+        emptyModule("mod-1", "practical", "FREE"),
+        emptyModule("mod-3", "practical", "PAID"),
+      ],
     },
     {
-      id: "paid",
-      slug: "paid",
-      title: loc("Paid", "付費", "付费"),
-      summary: loc("Paid", "付費", "付费"),
+      id: "ai-901",
+      slug: "ai-901",
+      title: loc("AI-901", "AI-901", "AI-901"),
+      summary: loc("AI-901", "AI-901", "AI-901"),
       published: true,
       sortOrder: 2,
-      accessType: "PAID",
-      priceLabel: "HK$1,800",
-      modules: [],
+      modules: [
+        emptyModule("mod-ai901-1", "ai-901", "FREE"),
+        emptyModule("mod-ai901-2", "ai-901", "PAID"),
+      ],
+    },
+    {
+      id: "ai-103",
+      slug: "ai-103",
+      title: loc("AI-103", "AI-103", "AI-103"),
+      summary: loc("AI-103", "AI-103", "AI-103"),
+      published: true,
+      sortOrder: 3,
+      modules: [
+        emptyModule("mod-ai103-1", "ai-103", "FREE"),
+        emptyModule("mod-ai103-2", "ai-103", "PAID"),
+      ],
     },
   ];
   const enrollments: Enrollment[] = [
     {
       id: "e1",
       learnerId: "a",
-      trackId: "free",
+      moduleId: "mod-1",
       grantedBy: "SELF_FREE",
       createdAt: learners[0].createdAt,
     },
     {
       id: "e2",
       learnerId: "a",
-      trackId: "paid",
+      moduleId: "mod-3",
       grantedBy: "ADMIN",
       createdAt: learners[0].createdAt,
+    },
+    {
+      id: "e3",
+      learnerId: "a",
+      moduleId: "mod-ai901-1",
+      grantedBy: "SELF_FREE",
+      createdAt: learners[0].createdAt,
+    },
+    {
+      id: "e4",
+      learnerId: "b",
+      moduleId: "mod-ai103-1",
+      grantedBy: "SELF_FREE",
+      createdAt: learners[1].createdAt,
     },
   ];
   const activities: LearnerActivity[] = [
@@ -102,6 +152,13 @@ describe("learner report aggregation", () => {
     },
     {
       id: "act2",
+      learnerId: "a",
+      eventType: "LESSON_VIEW",
+      trackId: "practical",
+      createdAt: new Date(2026, 11, 21, 11).toISOString(),
+    },
+    {
+      id: "act3",
       learnerId: "b",
       eventType: "LOGIN",
       trackId: null,
@@ -125,8 +182,41 @@ describe("learner report aggregation", () => {
     expect(report.totalLearners).toBe(2);
     expect(report.newLearners).toBe(1);
     expect(report.activeLearners).toBe(1);
-    expect(report.freeEnrollments).toBe(1);
+    expect(report.freeEnrollments).toBe(3);
     expect(report.paidEnrollments).toBe(1);
-    expect(report.tracks).toHaveLength(2);
+    expect(report.tracks).toHaveLength(3);
+    expect(report.tracks.map((row) => row.slug)).toEqual([
+      "practical-ai-skills",
+      "ai-901",
+      "ai-103",
+    ]);
+    expect(report.tracks[0]?.accessSummary).toEqual({
+      kind: "FREEMIUM",
+      freeCount: 1,
+      paidCount: 1,
+    });
+    expect(report.tracks[0]?.enrolledLearners).toBe(1);
+    expect(report.tracks[0]?.activeLearners).toBe(1);
+  });
+
+  it("aggregates seeded preview learners across all 3 tracks", () => {
+    const catalog = createSeedCatalog();
+    const seed = createSeedLearnerData(catalog.tracks, now);
+    const report = computeLearnerReport({
+      learners: seed.learners,
+      enrollments: seed.enrollments,
+      activities: seed.activities,
+      tracks: catalog.tracks,
+      query: { now, activePreset: "28d" },
+    });
+    expect(catalog.tracks.map((track) => track.slug)).toEqual([
+      "practical-ai-skills",
+      "ai-901",
+      "ai-103",
+    ]);
+    expect(report.tracks).toHaveLength(3);
+    expect(report.freeEnrollments).toBeGreaterThan(0);
+    expect(report.paidEnrollments).toBeGreaterThan(0);
+    expect(report.tracks.every((row) => row.enrolledLearners > 0)).toBe(true);
   });
 });

@@ -79,6 +79,12 @@ export interface Question {
   sortOrder: number;
 }
 
+export const MODULE_ACCESS_TYPES = ["FREE", "PAID"] as const;
+export type ModuleAccessType = (typeof MODULE_ACCESS_TYPES)[number];
+
+export const TRACK_ACCESS_KINDS = ["FREE", "FREEMIUM", "PAID"] as const;
+export type TrackAccessKind = (typeof TRACK_ACCESS_KINDS)[number];
+
 export interface Module {
   id: string;
   trackId: string;
@@ -86,13 +92,12 @@ export interface Module {
   title: LocalizedText;
   summary: LocalizedText;
   sortOrder: number;
+  accessType: ModuleAccessType;
+  priceLabel: string | null;
   lessons: Lesson[];
   lab: Lab | null;
   questions: Question[];
 }
-
-export const TRACK_ACCESS_TYPES = ["FREE", "PAID"] as const;
-export type TrackAccessType = (typeof TRACK_ACCESS_TYPES)[number];
 
 export const LEARNER_STATUSES = ["ACTIVE", "SUSPENDED"] as const;
 export type LearnerStatus = (typeof LEARNER_STATUSES)[number];
@@ -117,8 +122,6 @@ export interface Track {
   summary: LocalizedText;
   published: boolean;
   sortOrder: number;
-  accessType: TrackAccessType;
-  priceLabel: string | null;
   modules: Module[];
 }
 
@@ -138,7 +141,7 @@ export interface LearnerRecord extends Learner {
 export interface Enrollment {
   id: string;
   learnerId: string;
-  trackId: string;
+  moduleId: string;
   grantedBy: EnrollmentGranter;
   createdAt: string;
 }
@@ -182,15 +185,25 @@ export interface Catalog {
   progress: UserProgress[];
 }
 
-export function isTrackAccessType(value: unknown): value is TrackAccessType {
+export function isModuleAccessType(value: unknown): value is ModuleAccessType {
   return value === "FREE" || value === "PAID";
+}
+
+export function normalizeModuleAccess(mod: Module): Module {
+  return {
+    ...mod,
+    accessType: mod.accessType === "PAID" ? "PAID" : "FREE",
+    priceLabel:
+      mod.accessType === "PAID" && mod.priceLabel?.trim()
+        ? mod.priceLabel.trim()
+        : null,
+  };
 }
 
 export function normalizeTrackAccess(track: Track): Track {
   return {
     ...track,
-    accessType: track.accessType === "PAID" ? "PAID" : "FREE",
-    priceLabel: track.priceLabel?.trim() ? track.priceLabel.trim() : null,
+    modules: track.modules.map(normalizeModuleAccess),
   };
 }
 

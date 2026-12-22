@@ -1,3 +1,4 @@
+import { SEEDED_AI_103_TRACK, SEEDED_AI_901_TRACK } from "@/lib/seed-moc-tracks";
 import { loc, type Catalog, type LocalizedText, type Track } from "@/lib/types";
 
 const yt = (id: string) => `https://www.youtube.com/watch?v=${id}`;
@@ -21,8 +22,6 @@ export const SEEDED_TRACK: Track = {
   ),
   published: true,
   sortOrder: 1,
-  accessType: "FREE",
-  priceLabel: null,
   modules: [
     {
       id: "mod-1",
@@ -35,6 +34,8 @@ export const SEEDED_TRACK: Track = {
         "理解现代 AI 能做与不能做的事，再写出可用的提示。",
       ),
       sortOrder: 1,
+      accessType: "FREE",
+      priceLabel: null,
       lessons: [
         {
           id: "les-1-1",
@@ -285,6 +286,8 @@ export const SEEDED_TRACK: Track = {
         "用 Copilot 类助理处理简报、电子表格与日常办公，同时保持品牌与准确度。",
       ),
       sortOrder: 2,
+      accessType: "FREE",
+      priceLabel: null,
       lessons: [
         {
           id: "les-2-1",
@@ -491,6 +494,8 @@ export const SEEDED_TRACK: Track = {
         "由聊天窗口走向可重复的自动化、整合与小型内部工具。",
       ),
       sortOrder: 3,
+      accessType: "PAID",
+      priceLabel: "HK$480",
       lessons: [
         {
           id: "les-3-1",
@@ -670,6 +675,8 @@ export const SEEDED_TRACK: Track = {
         "让答案依据已核准文档、会议记录与知识库，而不只靠模型记忆。",
       ),
       sortOrder: 4,
+      accessType: "PAID",
+      priceLabel: "HK$480",
       lessons: [
         {
           id: "les-4-1",
@@ -849,6 +856,8 @@ export const SEEDED_TRACK: Track = {
         "设计能采取行动的代理，再为它们加上护栏、评估与人工批准。",
       ),
       sortOrder: 5,
+      accessType: "PAID",
+      priceLabel: "HK$480",
       lessons: [
         {
           id: "les-5-1",
@@ -1044,120 +1053,13 @@ export const SEEDED_TRACK: Track = {
   ],
 };
 
-export const SEEDED_PAID_TRACK: Track = {
-  id: "track-ai-leadership",
-  slug: "ai-leadership-studio",
-  title: loc(
-    "AI Leadership Studio",
-    "AI 領導力工作室",
-    "AI 领导力工作室",
-  ),
-  summary: loc(
-    "A paid studio for managers who need playbooks, risk reviews, and team rollout plans.",
-    "為需要劇本、風險檢視與團隊推行計劃的主管而設的付費工作室。",
-    "为需要剧本、风险检视与团队推行计划的主管而设的付费工作室。",
-  ),
-  published: true,
-  sortOrder: 2,
-  accessType: "PAID",
-  priceLabel: "HK$1,800",
-  modules: [
-    {
-      id: "mod-lead-1",
-      trackId: "track-ai-leadership",
-      slug: "rollout-playbook",
-      title: loc("Team rollout playbook", "團隊推行劇本", "团队推行剧本"),
-      summary: loc(
-        "Plan a safe AI rollout with owners, checkpoints, and a first-month scorecard.",
-        "以負責人、檢查點與首月計分卡規劃安全的 AI 推行。",
-        "以负责人、检查点与首月计分卡规划安全的 AI 推行。",
-      ),
-      sortOrder: 1,
-      lessons: [
-        {
-          id: "les-lead-1-1",
-          moduleId: "mod-lead-1",
-          slug: "first-30-days",
-          title: loc("The first 30 days", "首 30 日", "首 30 日"),
-          summary: loc(
-            "A practical sequence for briefing a team, picking two workflows, and reviewing risk.",
-            "向團隊簡報、挑選兩個工作流程並檢視風險的實用次序。",
-            "向团队简报、挑选两个工作流程并检视风险的实用次序。",
-          ),
-          youtubeUrl: yt("KfHuVpB-yhQ"),
-          durationLabel: "16 min",
-          takeaways: takeaways(
-            loc("Name an owner for each workflow.", "為每個工作流程指定負責人。", "为每个工作流程指定负责人。"),
-            loc("Keep a human check on customer-facing output.", "對外成果保留人工核對。", "对外成果保留人工核对。"),
-          ),
-          timestamps: [
-            { time: "00:00", label: loc("Why rollouts stall", "推行為何停滯", "推行为何停滞") },
-          ],
-          readingNotes: loc(
-            "Start small, write the review rule down, and only then widen access.",
-            "先小規模開始，寫下覆核規則，然後才擴大使用範圍。",
-            "先小规模开始，写下复核规则，然后才扩大使用范围。",
-          ),
-          sortOrder: 1,
-        },
-      ],
-      lab: {
-        id: "lab-lead-1",
-        moduleId: "mod-lead-1",
-        title: loc("Draft a rollout brief", "草擬推行簡報", "草拟推行简报"),
-        summary: loc(
-          "Write a one-page brief your team can follow next week.",
-          "寫一頁團隊下週可以跟從的簡報。",
-          "写一页团队下周可以跟从的简报。",
-        ),
-        sandboxUrl: null,
-        sandboxLabel: null,
-        steps: [
-          {
-            id: "lead-step-1",
-            title: loc("Pick two workflows", "挑選兩個流程", "挑选两个流程"),
-            instruction: loc(
-              "List two weekly tasks where AI can draft, then a person reviews.",
-              "列出兩項每週工作，讓 AI 先起草，再由人覆核。",
-              "列出两项每周工作，让 AI 先起草，再由人复核。",
-            ),
-            snippet: null,
-            expectedOutput: null,
-          },
-        ],
-      },
-      questions: [
-        {
-          id: "q-lead-1",
-          moduleId: "mod-lead-1",
-          prompt: loc(
-            "What should a manager lock in before widening AI access?",
-            "主管在擴大 AI 使用前應先鎖定甚麼？",
-            "主管在扩大 AI 使用前应先锁定什么？",
-          ),
-          options: [
-            loc("A longer prompt library only.", "只準備更長的提示庫。", "只准备更长的提示库。"),
-            loc("Owners, review rules, and a first-month scorecard.", "負責人、覆核規則與首月計分卡。", "负责人、复核规则与首月计分卡。"),
-            loc("Unlimited tool licences.", "無限工具授權。", "无限工具授权。"),
-            loc("A public chatbot for every customer.", "為每位客戶開公開聊天機械人。", "为每位客户开公开聊天机器人。"),
-          ],
-          correctIndex: 1,
-          explanation: loc(
-            "A rollout needs owners and review rules before more people join.",
-            "推行需要先有負責人與覆核規則，然後才讓更多人加入。",
-            "推行需要先有负责人与复核规则，然后才让更多人加入。",
-          ),
-          topicTags: ["rollout", "leadership"],
-          sortOrder: 1,
-        },
-      ],
-    },
-  ],
-};
-
 export function createSeedCatalog(): Catalog {
   return {
-    tracks: [structuredClone(SEEDED_TRACK), structuredClone(SEEDED_PAID_TRACK)],
+    tracks: [
+      structuredClone(SEEDED_TRACK),
+      structuredClone(SEEDED_AI_901_TRACK),
+      structuredClone(SEEDED_AI_103_TRACK),
+    ],
     progress: [
       {
         id: "progress-local",

@@ -2,21 +2,23 @@
 
 import { Badge } from "@/components/ui/badge";
 import { useLocale } from "@/components/layout/locale-provider";
+import { deriveTrackAccessSummary, formatTrackAccessSummary } from "@/lib/access";
 import type { Track } from "@/lib/types";
 
 export function TrackAccessBadge({
   track,
 }: {
-  track: Pick<Track, "accessType" | "priceLabel">;
+  track: Pick<Track, "modules">;
 }) {
   const { dict } = useLocale();
-  if (track.accessType === "PAID") {
-    return (
-      <Badge variant="secondary">
-        {dict.access.paid}
-        {track.priceLabel ? ` · ${track.priceLabel}` : ""}
-      </Badge>
-    );
-  }
-  return <Badge>{dict.access.free}</Badge>;
+  const summary = deriveTrackAccessSummary(track.modules);
+  const label = formatTrackAccessSummary(summary, {
+    free: dict.access.free,
+    paid: dict.access.paid,
+    freemium: dict.access.freemium,
+    freePaidCounts: dict.access.freePaidSummary,
+  });
+  return (
+    <Badge variant={summary.kind === "FREE" ? "default" : "secondary"}>{label}</Badge>
+  );
 }

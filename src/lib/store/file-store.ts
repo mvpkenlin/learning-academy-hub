@@ -24,6 +24,15 @@ interface LocalSiteSettings {
   updatedAt: string | null;
 }
 
+interface LegacyEnrollment {
+  id: string;
+  learnerId: string;
+  trackId?: string;
+  moduleId?: string;
+  grantedBy: Enrollment["grantedBy"];
+  createdAt: string;
+}
+
 function toPublicLearner(record: LearnerRecord): Learner {
   return {
     id: record.id,
@@ -33,6 +42,63 @@ function toPublicLearner(record: LearnerRecord): Learner {
     createdAt: record.createdAt,
     lastActiveAt: record.lastActiveAt,
   };
+}
+
+function mergeSeedTracks(existing: Track[]): Track[] {
+  const seed = createSeedCatalog().tracks;
+  const byId = new Map(existing.map((track) => [track.id, track]));
+  const next = existing
+    .filter((track) => track.id !== "track-ai-leadership")
+    .map((track) => {
+      const seeded = seed.find((item) => item.id === track.id);
+      if (!seeded) return normalizeTrackAccess(track);
+      const legacyTrackAccess = "accessType" in (track as Track & { accessType?: string });
+      return normalizeTrackAccess({
+        ...track,
+        modules: track.modules.map((mod) => {
+          const seededMod = seeded.modules.find((item) => item.id === mod.id);
+          const useSeedAccess = !mod.accessType || legacyTrackAccess;
+          return {
+            ...mod,
+            accessType: useSeedAccess
+              ? (seededMod?.accessType ?? "FREE")
+              : mod.accessType,
+            priceLabel: useSeedAccess
+              ? (seededMod?.priceLabel ?? null)
+              : (mod.priceLabel ?? null),
+          };
+        }),
+      });
+    });
+
+  for (const seeded of seed) {
+    if (!byId.has(seeded.id) && !next.some((track) => track.id === seeded.id)) {
+      next.push(normalizeTrackAccess(structuredClone(seeded)));
+    }
+  }
+
+  return next.sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+function migrateEnrollments(
+  raw: LegacyEnrollment[] | undefined,
+  tracks: Track[],
+  learnersExist: boolean,
+): Enrollment[] {
+  const seeded = createSeedLearnerData(tracks);
+  if (!learnersExist) return seeded.enrollments;
+  const hasModuleIds = (raw ?? []).some((item) => item.moduleId);
+  if (!hasModuleIds) return seeded.enrollments;
+  const moduleIds = new Set(tracks.flatMap((track) => track.modules.map((mod) => mod.id)));
+  return (raw ?? [])
+    .filter((item): item is Enrollment => Boolean(item.moduleId) && moduleIds.has(item.moduleId!))
+    .map((item) => ({
+      id: item.id,
+      learnerId: item.learnerId,
+      moduleId: item.moduleId!,
+      grantedBy: item.grantedBy === "ADMIN" ? "ADMIN" : "SELF_FREE",
+      createdAt: item.createdAt,
+    }));
 }
 
 function createEmptyStore(): AcademyStore {
@@ -46,20 +112,19 @@ function createEmptyStore(): AcademyStore {
 }
 
 function migrateStore(raw: Partial<AcademyStore> & Catalog): AcademyStore {
-  const tracks = (raw.tracks ?? []).map((track) =>
-    normalizeTrackAccess({
-      ...track,
-      accessType: track.accessType === "PAID" ? "PAID" : "FREE",
-      priceLabel: track.priceLabel ?? null,
-    }),
-  );
+  const tracks = mergeSeedTracks(raw.tracks ?? []);
   const hasLearners = Array.isArray(raw.learners) && raw.learners.length > 0;
   const seeded = hasLearners ? null : createSeedLearnerData(tracks);
+  const enrollments = migrateEnrollments(
+    raw.enrollments as LegacyEnrollment[] | undefined,
+    tracks,
+    hasLearners,
+  );
   return {
     tracks,
     progress: raw.progress ?? [],
     learners: hasLearners ? raw.learners! : seeded!.learners,
-    enrollments: hasLearners ? (raw.enrollments ?? []) : seeded!.enrollments,
+    enrollments,
     activities: hasLearners ? (raw.activities ?? []) : seeded!.activities,
   };
 }
@@ -76,7 +141,13 @@ async function ensureStore(): Promise<AcademyStore> {
     const migrated = migrateStore(parsed);
     const needsRewrite =
       !parsed.learners?.length ||
-      parsed.tracks?.some((track) => !track.accessType);
+      parsed.tracks?.some((track) =>
+        track.modules.some((mod) => !mod.accessType),
+      ) ||
+      parsed.tracks?.some((track) => track.id === "track-ai-leadership") ||
+      !parsed.tracks?.some((track) => track.slug === "ai-901") ||
+      !parsed.tracks?.some((track) => track.slug === "ai-103") ||
+      (parsed.enrollments as LegacyEnrollment[] | undefined)?.some((item) => !item.moduleId);
     if (needsRewrite) await persist(migrated);
     return migrated;
   } catch {
@@ -95,8 +166,8 @@ export async function fileSaveCatalog(catalog: Catalog): Promise<void> {
   const store = await ensureStore();
   store.tracks = catalog.tracks.map(normalizeTrackAccess);
   store.progress = catalog.progress;
-  const trackIds = new Set(store.tracks.map((track) => track.id));
-  store.enrollments = store.enrollments.filter((item) => trackIds.has(item.trackId));
+  const moduleIds = new Set(store.tracks.flatMap((track) => track.modules.map((mod) => mod.id)));
+  store.enrollments = store.enrollments.filter((item) => moduleIds.has(item.moduleId));
   await persist(store);
 }
 
@@ -147,8 +218,11 @@ export async function fileUpsertTrack(track: Track): Promise<void> {
 
 export async function fileDeleteTrack(trackId: string): Promise<void> {
   const store = await ensureStore();
+  const moduleIds = new Set(
+    store.tracks.find((track) => track.id === trackId)?.modules.map((mod) => mod.id) ?? [],
+  );
   store.tracks = store.tracks.filter((track) => track.id !== trackId);
-  store.enrollments = store.enrollments.filter((item) => item.trackId !== trackId);
+  store.enrollments = store.enrollments.filter((item) => !moduleIds.has(item.moduleId));
   await persist(store);
 }
 
@@ -201,7 +275,7 @@ export async function fileListEnrollments(learnerId?: string): Promise<Enrollmen
 export async function fileUpsertEnrollment(enrollment: Enrollment): Promise<Enrollment> {
   const store = await ensureStore();
   const index = store.enrollments.findIndex(
-    (item) => item.learnerId === enrollment.learnerId && item.trackId === enrollment.trackId,
+    (item) => item.learnerId === enrollment.learnerId && item.moduleId === enrollment.moduleId,
   );
   if (index >= 0) store.enrollments[index] = { ...store.enrollments[index], ...enrollment };
   else store.enrollments.push(enrollment);
@@ -209,10 +283,10 @@ export async function fileUpsertEnrollment(enrollment: Enrollment): Promise<Enro
   return enrollment;
 }
 
-export async function fileDeleteEnrollment(learnerId: string, trackId: string): Promise<void> {
+export async function fileDeleteEnrollment(learnerId: string, moduleId: string): Promise<void> {
   const store = await ensureStore();
   store.enrollments = store.enrollments.filter(
-    (item) => !(item.learnerId === learnerId && item.trackId === trackId),
+    (item) => !(item.learnerId === learnerId && item.moduleId === moduleId),
   );
   await persist(store);
 }

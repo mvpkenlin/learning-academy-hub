@@ -70,6 +70,17 @@ export async function getTrackById(trackId: string): Promise<Track | null> {
   return tracks.find((track) => track.id === trackId) ?? null;
 }
 
+export async function getModuleById(
+  moduleId: string,
+): Promise<{ track: Track; module: Track["modules"][number] } | null> {
+  const tracks = await getTracks();
+  for (const track of tracks) {
+    const found = track.modules.find((mod) => mod.id === moduleId);
+    if (found) return { track, module: found };
+  }
+  return null;
+}
+
 export async function getProgress(userId: string): Promise<UserProgress> {
   await requestTime();
   if (isLocalPreviewMode()) return fileGetProgress(userId);
@@ -161,9 +172,9 @@ export async function upsertEnrollment(enrollment: Enrollment): Promise<Enrollme
   return (await prismaApi()).prismaUpsertEnrollment(enrollment);
 }
 
-export async function deleteEnrollment(learnerId: string, trackId: string): Promise<void> {
-  if (isLocalPreviewMode()) return fileDeleteEnrollment(learnerId, trackId);
-  return (await prismaApi()).prismaDeleteEnrollment(learnerId, trackId);
+export async function deleteEnrollment(learnerId: string, moduleId: string): Promise<void> {
+  if (isLocalPreviewMode()) return fileDeleteEnrollment(learnerId, moduleId);
+  return (await prismaApi()).prismaDeleteEnrollment(learnerId, moduleId);
 }
 
 export async function addActivity(activity: LearnerActivity): Promise<void> {
