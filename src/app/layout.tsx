@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import "./globals.css";
 import { LocaleProvider } from "@/components/layout/locale-provider";
 import { AppChrome } from "@/components/layout/app-chrome";
+import { BrandingProvider } from "@/components/layout/branding-provider";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { getRequestLocale } from "@/lib/locale";
-import { isLocalPreviewMode } from "@/lib/store";
+import { getBrandLogo, isLocalPreviewMode } from "@/lib/store";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -53,10 +54,13 @@ export const viewport: Viewport = {
 async function Shell({ children }: { children: React.ReactNode }) {
   const locale = await getRequestLocale();
   const localPreview = isLocalPreviewMode();
+  const logoDataUrl = await getBrandLogo();
 
   return (
     <LocaleProvider initialLocale={locale}>
-      <AppChrome localPreview={localPreview}>{children}</AppChrome>
+      <BrandingProvider initialLogoDataUrl={logoDataUrl}>
+        <AppChrome localPreview={localPreview}>{children}</AppChrome>
+      </BrandingProvider>
     </LocaleProvider>
   );
 }

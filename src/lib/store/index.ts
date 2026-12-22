@@ -1,9 +1,12 @@
 import {
+  fileClearBrandLogo,
   fileDeleteTrack,
+  fileGetBrandLogo,
   fileGetCatalog,
   fileGetProgress,
   fileGetTrackBySlug,
   fileGetTracks,
+  fileSaveBrandLogo,
   fileSaveCatalog,
   fileSaveProgress,
   fileUpsertTrack,
@@ -56,6 +59,21 @@ export async function deleteTrack(trackId: string): Promise<void> {
 export async function saveCatalog(catalog: Catalog): Promise<void> {
   if (isLocalPreviewMode()) return fileSaveCatalog(catalog);
   return (await prismaApi()).prismaReplaceCatalog(catalog);
+}
+
+export async function getBrandLogo(): Promise<string | null> {
+  if (isLocalPreviewMode()) return fileGetBrandLogo();
+  return (await prismaApi()).prismaGetBrandLogo();
+}
+
+export async function saveBrandLogo(dataUrl: string): Promise<void> {
+  if (isLocalPreviewMode()) return fileSaveBrandLogo(dataUrl);
+  return (await prismaApi()).prismaSaveBrandLogo(dataUrl);
+}
+
+export async function clearBrandLogo(): Promise<void> {
+  if (isLocalPreviewMode()) return fileClearBrandLogo();
+  return (await prismaApi()).prismaClearBrandLogo();
 }
 
 export function findModule(track: Track, moduleSlug: string) {
