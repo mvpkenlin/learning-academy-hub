@@ -40,12 +40,45 @@ function emptyLoc(): LocalizedText {
   return { en: "", "zh-Hant": "", "zh-Hans": "" };
 }
 
+async function mergeMissingSeedTracks(): Promise<void> {
+  const prisma = getPrisma();
+  const seed = createSeedCatalog();
+  const existing = await prisma.track.findMany({ select: { id: true, slug: true } });
+  const missing = seed.tracks.filter(
+    (track) => !existing.some((row) => row.id === track.id || row.slug === track.slug),
+  );
+  if (!missing.length) return;
+  const catalog = await prismaGetCatalogWithoutSeed();
+  catalog.tracks = [...catalog.tracks, ...missing];
+  await writeCatalog(catalog);
+}
+
+async function prismaGetCatalogWithoutSeed(): Promise<Catalog> {
+  const prisma = getPrisma();
+  const tracks = await readTracks();
+  const progressRows = await prisma.userProgress.findMany();
+  return {
+    tracks,
+    progress: progressRows.map((row) => ({
+      id: row.id,
+      userId: row.userId,
+      trackId: row.trackId,
+      intake: row.intakeJson ? parseJson(row.intakeJson, null) : null,
+      completedLessonIds: parseJson(row.completedLessonIdsJson, []),
+      labCheckpoints: parseJson(row.labCheckpointsJson, {}),
+      practiceAttempts: parseJson(row.practiceAttemptsJson, []),
+    })),
+  };
+}
+
 async function ensureSeeded(): Promise<void> {
   const prisma = getPrisma();
   const count = await prisma.track.count();
   if (count === 0) {
     const seed = createSeedCatalog();
     await writeCatalog(seed);
+  } else {
+    await mergeMissingSeedTracks();
   }
   await ensureLearnersSeeded();
 }
@@ -74,6 +107,7 @@ async function ensureLearnersSeeded(): Promise<void> {
       data: {
         id: enrollment.id,
         learnerId: enrollment.learnerId,
+        moduleId: enrollment.moduleId,
         trackId: enrollment.trackId,
         grantedBy: enrollment.grantedBy,
         createdAt: new Date(enrollment.createdAt),
@@ -202,8 +236,6 @@ async function readTracks(): Promise<Track[]> {
     summary: parseJson(track.summaryJson, emptyLoc()),
     published: track.published,
     sortOrder: track.sortOrder,
-    accessType: track.accessType === "PAID" ? "PAID" : "FREE",
-    priceLabel: track.priceLabel,
     modules: track.modules.map((mod) => ({
       id: mod.id,
       trackId: mod.trackId,
@@ -211,6 +243,8 @@ async function readTracks(): Promise<Track[]> {
       title: parseJson(mod.titleJson, emptyLoc()),
       summary: parseJson(mod.summaryJson, emptyLoc()),
       sortOrder: mod.sortOrder,
+      accessType: mod.accessType === "PAID" ? "PAID" : "FREE",
+      priceLabel: mod.priceLabel,
       lessons: mod.lessons
         .map(mapLesson)
         .sort((a, b) => a.sortOrder - b.sortOrder),
@@ -245,8 +279,6 @@ async function writeCatalog(catalog: Catalog): Promise<void> {
           summaryJson: JSON.stringify(track.summary),
           published: track.published,
           sortOrder: track.sortOrder,
-          accessType: track.accessType,
-          priceLabel: track.priceLabel,
         },
       });
       for (const mod of track.modules) {
@@ -258,6 +290,8 @@ async function writeCatalog(catalog: Catalog): Promise<void> {
             titleJson: JSON.stringify(mod.title),
             summaryJson: JSON.stringify(mod.summary),
             sortOrder: mod.sortOrder,
+            accessType: mod.accessType,
+            priceLabel: mod.priceLabel,
           },
         });
         for (const lesson of mod.lessons) {
@@ -309,13 +343,16 @@ async function writeCatalog(catalog: Catalog): Promise<void> {
       }
     }
 
-    const trackIds = new Set(catalog.tracks.map((track) => track.id));
+    const moduleIds = new Set(
+      catalog.tracks.flatMap((track) => track.modules.map((mod) => mod.id)),
+    );
     for (const enrollment of existingEnrollments) {
-      if (!trackIds.has(enrollment.trackId)) continue;
+      if (!moduleIds.has(enrollment.moduleId)) continue;
       await tx.enrollment.create({
         data: {
           id: enrollment.id,
           learnerId: enrollment.learnerId,
+          moduleId: enrollment.moduleId,
           trackId: enrollment.trackId,
           grantedBy: enrollment.grantedBy,
           createdAt: enrollment.createdAt,
@@ -541,6 +578,7 @@ export async function prismaListEnrollments(learnerId?: string): Promise<Enrollm
   return rows.map((row) => ({
     id: row.id,
     learnerId: row.learnerId,
+    moduleId: row.moduleId,
     trackId: row.trackId,
     grantedBy: row.grantedBy === "ADMIN" ? "ADMIN" : "SELF_FREE",
     createdAt: row.createdAt.toISOString(),
@@ -550,15 +588,16 @@ export async function prismaListEnrollments(learnerId?: string): Promise<Enrollm
 export async function prismaUpsertEnrollment(enrollment: Enrollment): Promise<Enrollment> {
   const row = await getPrisma().enrollment.upsert({
     where: {
-      learnerId_trackId: {
+      learnerId_moduleId: {
         learnerId: enrollment.learnerId,
-        trackId: enrollment.trackId,
+        moduleId: enrollment.moduleId,
       },
     },
-    update: { grantedBy: enrollment.grantedBy },
+    update: { grantedBy: enrollment.grantedBy, trackId: enrollment.trackId },
     create: {
       id: enrollment.id,
       learnerId: enrollment.learnerId,
+      moduleId: enrollment.moduleId,
       trackId: enrollment.trackId,
       grantedBy: enrollment.grantedBy,
       createdAt: new Date(enrollment.createdAt),
@@ -567,6 +606,7 @@ export async function prismaUpsertEnrollment(enrollment: Enrollment): Promise<En
   return {
     id: row.id,
     learnerId: row.learnerId,
+    moduleId: row.moduleId,
     trackId: row.trackId,
     grantedBy: row.grantedBy === "ADMIN" ? "ADMIN" : "SELF_FREE",
     createdAt: row.createdAt.toISOString(),
@@ -575,9 +615,20 @@ export async function prismaUpsertEnrollment(enrollment: Enrollment): Promise<En
 
 export async function prismaDeleteEnrollment(
   learnerId: string,
-  trackId: string,
+  moduleId: string,
 ): Promise<void> {
-  await getPrisma().enrollment.deleteMany({ where: { learnerId, trackId } });
+  await getPrisma().enrollment.deleteMany({ where: { learnerId, moduleId } });
+}
+
+export async function prismaDeleteTrackPaidEnrollments(
+  learnerId: string,
+  track: Track,
+): Promise<void> {
+  const paidIds = track.modules.filter((mod) => mod.accessType === "PAID").map((mod) => mod.id);
+  if (!paidIds.length) return;
+  await getPrisma().enrollment.deleteMany({
+    where: { learnerId, moduleId: { in: paidIds } },
+  });
 }
 
 export async function prismaAddActivity(activity: LearnerActivity): Promise<void> {

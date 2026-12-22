@@ -264,12 +264,22 @@ export function AdminReports() {
                   <tr key={row.trackId} className="border-t border-border/70">
                     <td className="py-2 pr-3 font-medium">{tContent(row.title, locale)}</td>
                     <td className="py-2 pr-3">
-                      <Badge variant={row.accessType === "PAID" ? "secondary" : "default"}>
-                        {row.accessType === "PAID" ? dict.access.paid : dict.access.free}
-                        {row.priceLabel ? ` · ${row.priceLabel}` : ""}
+                      <Badge variant={row.accessKind === "PAID" ? "secondary" : "outline"}>
+                        {row.accessKind === "PAID"
+                          ? dict.access.paid
+                          : row.accessKind === "FREE"
+                            ? dict.access.free
+                            : dict.admin.trackAccessSummary
+                                .replace("{free}", String(row.freeCount))
+                                .replace("{paid}", String(row.paidCount))}
                       </Badge>
                     </td>
-                    <td className="py-2 pr-3">{row.enrolledLearners}</td>
+                    <td className="py-2 pr-3">
+                      {row.enrolledLearners}
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {row.freeEnrollments}/{row.paidEnrollments}
+                      </span>
+                    </td>
                     <td className="py-2">{row.activeLearners}</td>
                   </tr>
                 ))}

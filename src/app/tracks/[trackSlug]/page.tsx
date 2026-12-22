@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { PageContainer } from "@/components/layout/page-container";
+import { ModuleAccessBadge } from "@/components/learning/module-access-badge";
 import { TrackAccessBadge } from "@/components/learning/track-access-badge";
 import { getCurrentUser } from "@/lib/auth";
 import { recommendJourney } from "@/lib/intake";
@@ -113,6 +114,7 @@ async function TrackContent({
                     <CardTitle>
                       {mod.sortOrder}. {tContent(mod.title, locale)}
                     </CardTitle>
+                    <ModuleAccessBadge module={mod} />
                     {isStart ? <Badge>{dict.home.recommendedForYou}</Badge> : null}
                     {isStart ? <Badge variant="secondary">{dict.track.recommended}</Badge> : null}
                     {isPriority ? <Badge variant="outline">{dict.track.priority}</Badge> : null}

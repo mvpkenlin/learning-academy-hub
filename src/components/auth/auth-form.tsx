@@ -14,7 +14,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") || "/";
-  const trackId = searchParams.get("trackId");
+  const moduleId = searchParams.get("moduleId");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -59,11 +59,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       setPending(false);
       return;
     }
-    if (trackId) {
+    if (moduleId) {
       await fetch("/api/enroll", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ trackId }),
+        body: JSON.stringify({ moduleId }),
       });
     }
     router.push(next);
@@ -142,7 +142,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <p className="mt-4 text-sm text-muted-foreground">
           {mode === "register" ? dict.auth.haveAccount : dict.auth.needAccount}{" "}
           <Link
-            href={`${mode === "register" ? "/login" : "/register"}?next=${encodeURIComponent(next)}${trackId ? `&trackId=${encodeURIComponent(trackId)}` : ""}`}
+            href={`${mode === "register" ? "/login" : "/register"}?next=${encodeURIComponent(next)}${moduleId ? `&moduleId=${encodeURIComponent(moduleId)}` : ""}`}
             className="font-medium text-foreground underline underline-offset-4"
           >
             {mode === "register" ? dict.nav.signIn : dict.nav.register}

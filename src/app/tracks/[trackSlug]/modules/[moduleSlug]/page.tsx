@@ -5,9 +5,12 @@ import { ArrowLeft, Clapperboard, FlaskConical, Target } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageContainer } from "@/components/layout/page-container";
-import { TrackAccessBadge } from "@/components/learning/track-access-badge";
+import { GuestStartCard } from "@/components/learning/guest-start-card";
+import { LockedModuleCard } from "@/components/learning/locked-track-card";
+import { ModuleAccessBadge } from "@/components/learning/module-access-badge";
 import { getRequestDictionary } from "@/lib/locale";
 import { findModule, getTrackBySlug } from "@/lib/store";
+import { resolveModuleGate } from "@/lib/track-gate";
 import { tContent } from "@/lib/types";
 import { cn } from "cn";
 
@@ -22,6 +25,21 @@ async function ModuleContent({
   if (!track) notFound();
   const mod = findModule(track, moduleSlug);
   if (!mod) notFound();
+  const nextPath = `/tracks/${track.slug}/modules/${mod.slug}`;
+  const { user, decision } = await resolveModuleGate(track, mod);
+
+  if (!decision.allowed) {
+    return (
+      <PageContainer>
+        {decision.reason === "guest" && mod.accessType === "FREE" ? (
+          <GuestStartCard nextPath={nextPath} moduleId={mod.id} />
+        ) : (
+          <LockedModuleCard nextPath={nextPath} guest={!user.isAuthenticated} />
+        )}
+      </PageContainer>
+    );
+  }
+
   const firstLesson = mod.lessons.slice().sort((a, b) => a.sortOrder - b.sortOrder)[0];
   const startLessonHref = firstLesson
     ? `/tracks/${track.slug}/modules/${mod.slug}/lessons/${firstLesson.slug}`
@@ -41,7 +59,7 @@ async function ModuleContent({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-3xl font-semibold sm:text-4xl">{tContent(mod.title, locale)}</h1>
-          <TrackAccessBadge track={track} />
+          <ModuleAccessBadge module={mod} />
         </div>
         <p className="max-w-3xl text-muted-foreground">{tContent(mod.summary, locale)}</p>
       </div>

@@ -1,3 +1,4 @@
+import { summarizeTrackAccess } from "@/lib/access";
 import type {
   Enrollment,
   Learner,
@@ -44,10 +45,13 @@ export interface TrackBreakdownRow {
   trackId: string;
   slug: string;
   title: Track["title"];
-  accessType: Track["accessType"];
-  priceLabel: string | null;
+  accessKind: "FREE" | "FREEMIUM" | "PAID";
+  freeCount: number;
+  paidCount: number;
   enrolledLearners: number;
   activeLearners: number;
+  freeEnrollments: number;
+  paidEnrollments: number;
 }
 
 export interface LearnerReport {
@@ -245,6 +249,16 @@ function iterateBuckets(window: DateWindow, size: "day" | "week" | "month"): Dat
   return buckets;
 }
 
+function moduleAccessMap(tracks: Track[]): Map<string, "FREE" | "PAID"> {
+  const map = new Map<string, "FREE" | "PAID">();
+  for (const track of tracks) {
+    for (const mod of track.modules) {
+      map.set(mod.id, mod.accessType === "PAID" ? "PAID" : "FREE");
+    }
+  }
+  return map;
+}
+
 export function computeLearnerReport(input: {
   learners: Learner[];
   enrollments: Enrollment[];
@@ -261,14 +275,12 @@ export function computeLearnerReport(input: {
   const activeLearners = [...activeIds].filter((id) =>
     input.learners.some((learner) => learner.id === id),
   ).length;
-  const paidTrackIds = new Set(
-    input.tracks.filter((track) => track.accessType === "PAID").map((track) => track.id),
-  );
+  const accessByModule = moduleAccessMap(input.tracks);
   const freeEnrollments = input.enrollments.filter(
-    (item) => !paidTrackIds.has(item.trackId),
+    (item) => accessByModule.get(item.moduleId) !== "PAID",
   ).length;
-  const paidEnrollments = input.enrollments.filter((item) =>
-    paidTrackIds.has(item.trackId),
+  const paidEnrollments = input.enrollments.filter(
+    (item) => accessByModule.get(item.moduleId) === "PAID",
   ).length;
 
   const size = bucketSize(activeWindow);
@@ -295,11 +307,9 @@ export function computeLearnerReport(input: {
     .slice()
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((track) => {
-      const enrolled = new Set(
-        input.enrollments
-          .filter((item) => item.trackId === track.id)
-          .map((item) => item.learnerId),
-      );
+      const summary = summarizeTrackAccess(track);
+      const trackEnrollments = input.enrollments.filter((item) => item.trackId === track.id);
+      const enrolled = new Set(trackEnrollments.map((item) => item.learnerId));
       const active = new Set(
         input.activities
           .filter(
@@ -314,10 +324,17 @@ export function computeLearnerReport(input: {
         trackId: track.id,
         slug: track.slug,
         title: track.title,
-        accessType: track.accessType,
-        priceLabel: track.priceLabel,
+        accessKind: summary.kind,
+        freeCount: summary.freeCount,
+        paidCount: summary.paidCount,
         enrolledLearners: enrolled.size,
         activeLearners: active.size,
+        freeEnrollments: trackEnrollments.filter(
+          (item) => accessByModule.get(item.moduleId) !== "PAID",
+        ).length,
+        paidEnrollments: trackEnrollments.filter(
+          (item) => accessByModule.get(item.moduleId) === "PAID",
+        ).length,
       };
     });
 

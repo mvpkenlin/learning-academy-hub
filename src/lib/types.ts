@@ -79,6 +79,11 @@ export interface Question {
   sortOrder: number;
 }
 
+export const MODULE_ACCESS_TYPES = ["FREE", "PAID"] as const;
+export type ModuleAccessType = (typeof MODULE_ACCESS_TYPES)[number];
+export const TRACK_ACCESS_TYPES = MODULE_ACCESS_TYPES;
+export type TrackAccessType = ModuleAccessType;
+
 export interface Module {
   id: string;
   trackId: string;
@@ -86,13 +91,12 @@ export interface Module {
   title: LocalizedText;
   summary: LocalizedText;
   sortOrder: number;
+  accessType: ModuleAccessType;
+  priceLabel: string | null;
   lessons: Lesson[];
   lab: Lab | null;
   questions: Question[];
 }
-
-export const TRACK_ACCESS_TYPES = ["FREE", "PAID"] as const;
-export type TrackAccessType = (typeof TRACK_ACCESS_TYPES)[number];
 
 export const LEARNER_STATUSES = ["ACTIVE", "SUSPENDED"] as const;
 export type LearnerStatus = (typeof LEARNER_STATUSES)[number];
@@ -117,8 +121,6 @@ export interface Track {
   summary: LocalizedText;
   published: boolean;
   sortOrder: number;
-  accessType: TrackAccessType;
-  priceLabel: string | null;
   modules: Module[];
 }
 
@@ -138,6 +140,7 @@ export interface LearnerRecord extends Learner {
 export interface Enrollment {
   id: string;
   learnerId: string;
+  moduleId: string;
   trackId: string;
   grantedBy: EnrollmentGranter;
   createdAt: string;
@@ -182,15 +185,54 @@ export interface Catalog {
   progress: UserProgress[];
 }
 
-export function isTrackAccessType(value: unknown): value is TrackAccessType {
+export function isModuleAccessType(value: unknown): value is ModuleAccessType {
   return value === "FREE" || value === "PAID";
 }
 
-export function normalizeTrackAccess(track: Track): Track {
+export function isTrackAccessType(value: unknown): value is TrackAccessType {
+  return isModuleAccessType(value);
+}
+
+type LegacyTrack = Track & {
+  accessType?: unknown;
+  priceLabel?: string | null;
+  modules: Array<
+    Module & {
+      accessType?: unknown;
+      priceLabel?: string | null;
+    }
+  >;
+};
+
+export function normalizeModuleAccess(
+  mod: Module & { accessType?: unknown; priceLabel?: string | null },
+  fallbackAccess?: unknown,
+  fallbackPrice?: string | null,
+): Module {
+  const accessType =
+    mod.accessType === "PAID" || (mod.accessType == null && fallbackAccess === "PAID")
+      ? "PAID"
+      : "FREE";
+  const rawPrice = mod.priceLabel ?? (accessType === "PAID" ? fallbackPrice : null);
   return {
-    ...track,
-    accessType: track.accessType === "PAID" ? "PAID" : "FREE",
-    priceLabel: track.priceLabel?.trim() ? track.priceLabel.trim() : null,
+    ...mod,
+    accessType,
+    priceLabel: rawPrice?.trim() ? rawPrice.trim() : null,
+  };
+}
+
+export function normalizeTrackAccess(track: Track | LegacyTrack): Track {
+  const legacy = track as LegacyTrack;
+  return {
+    id: track.id,
+    slug: track.slug,
+    title: track.title,
+    summary: track.summary,
+    published: track.published,
+    sortOrder: track.sortOrder,
+    modules: (track.modules ?? []).map((mod) =>
+      normalizeModuleAccess(mod, legacy.accessType, legacy.priceLabel ?? null),
+    ),
   };
 }
 

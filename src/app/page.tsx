@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { PageContainer } from "@/components/layout/page-container";
+import { ModuleAccessBadge } from "@/components/learning/module-access-badge";
 import { TrackAccessBadge } from "@/components/learning/track-access-badge";
 import { getCurrentUser } from "@/lib/auth";
 import { recommendJourney } from "@/lib/intake";
@@ -58,7 +59,7 @@ async function HomeContent() {
                 <ArrowRight />
               </Link>
               <Link
-                href="/tracks/practical-ai-skills"
+                href="/tracks"
                 className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 px-4")}
               >
                 {dict.home.browseTrack}
@@ -181,9 +182,12 @@ async function HomeContent() {
                           <p className="text-xs text-muted-foreground">
                             {dict.studio.moduleLabel.replace("{n}", String(mod.sortOrder))}
                           </p>
-                          {isRecommended ? (
-                            <Badge>{dict.home.recommendedForYou}</Badge>
-                          ) : null}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <ModuleAccessBadge module={mod} />
+                            {isRecommended ? (
+                              <Badge>{dict.home.recommendedForYou}</Badge>
+                            ) : null}
+                          </div>
                         </div>
                         <CardTitle>{tContent(mod.title, locale)}</CardTitle>
                       </CardHeader>
@@ -217,10 +221,18 @@ async function HomeContent() {
         </section>
       ) : null}
 
-      {published.length > 1 ? (
+      {published.length > 0 ? (
         <section className="space-y-4">
-          <h2 className="text-2xl font-semibold">{dict.nav.tracks}</h2>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-semibold">{dict.home.allTracks}</h2>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{dict.home.tracksIntro}</p>
+            </div>
+            <Link href="/tracks" className={cn(buttonVariants({ variant: "outline" }))}>
+              {dict.home.browseTrack}
+            </Link>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {published.map((item) => (
               <Link key={item.id} href={`/tracks/${item.slug}`} className="block">
                 <Card className="interactive-card h-full">

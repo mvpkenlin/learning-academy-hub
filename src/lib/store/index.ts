@@ -3,6 +3,7 @@ import {
   fileClearBrandLogo,
   fileCreateLearner,
   fileDeleteEnrollment,
+  fileDeleteTrackPaidEnrollments,
   fileDeleteTrack,
   fileGetBrandLogo,
   fileGetCatalog,
@@ -31,6 +32,7 @@ import type {
   LearnerEventType,
   LearnerRecord,
   LearnerStatus,
+  Module,
   Track,
   UserProgress,
 } from "@/lib/types";
@@ -68,6 +70,17 @@ export async function getTrackBySlug(slug: string): Promise<Track | null> {
 export async function getTrackById(trackId: string): Promise<Track | null> {
   const tracks = await getTracks();
   return tracks.find((track) => track.id === trackId) ?? null;
+}
+
+export async function getModuleById(
+  moduleId: string,
+): Promise<{ track: Track; module: Module } | null> {
+  const tracks = await getTracks();
+  for (const track of tracks) {
+    const found = track.modules.find((mod) => mod.id === moduleId);
+    if (found) return { track, module: found };
+  }
+  return null;
 }
 
 export async function getProgress(userId: string): Promise<UserProgress> {
@@ -161,9 +174,17 @@ export async function upsertEnrollment(enrollment: Enrollment): Promise<Enrollme
   return (await prismaApi()).prismaUpsertEnrollment(enrollment);
 }
 
-export async function deleteEnrollment(learnerId: string, trackId: string): Promise<void> {
-  if (isLocalPreviewMode()) return fileDeleteEnrollment(learnerId, trackId);
-  return (await prismaApi()).prismaDeleteEnrollment(learnerId, trackId);
+export async function deleteEnrollment(learnerId: string, moduleId: string): Promise<void> {
+  if (isLocalPreviewMode()) return fileDeleteEnrollment(learnerId, moduleId);
+  return (await prismaApi()).prismaDeleteEnrollment(learnerId, moduleId);
+}
+
+export async function deleteTrackPaidEnrollments(
+  learnerId: string,
+  track: Track,
+): Promise<void> {
+  if (isLocalPreviewMode()) return fileDeleteTrackPaidEnrollments(learnerId, track);
+  return (await prismaApi()).prismaDeleteTrackPaidEnrollments(learnerId, track);
 }
 
 export async function addActivity(activity: LearnerActivity): Promise<void> {
