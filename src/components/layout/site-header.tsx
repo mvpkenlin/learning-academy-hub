@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { GraduationCap, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { BrandMark } from "@/components/layout/brand-mark";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { useLocale } from "@/components/layout/locale-provider";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -59,9 +60,7 @@ export function SiteHeader() {
     <header className="glass-bar sticky top-0 z-40">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex min-w-0 items-center gap-2.5">
-          <span className="brand-gradient flex size-9 items-center justify-center rounded-xl text-white shadow-sm">
-            <GraduationCap className="size-4.5" />
-          </span>
+          <BrandMark />
           <span className="min-w-0">
             <p className="truncate text-sm font-semibold tracking-tight">
               {dict.brand.org}

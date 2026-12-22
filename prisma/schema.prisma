@@ -146,3 +146,10 @@ model ForumPost {
   createdAt DateTime    @default(now())
   thread    ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
 }
+
+/// Site-wide settings such as the uploaded brand logo data URL.
+model SiteSetting {
+  key       String   @id @db.NVarChar(100)
+  value     String   @db.NVarChar(Max)
+  updatedAt DateTime @updatedAt
+}

@@ -12,10 +12,13 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  Settings,
   Target,
   Users,
   ChartColumn,
 } from "lucide-react";
+import { BrandLogoSettings } from "@/components/admin/brand-logo-settings";
+import { BrandMark } from "@/components/layout/brand-mark";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { YoutubePlayer } from "@/components/learning/youtube-player";
@@ -47,7 +50,8 @@ type AdminSection =
   | "labs"
   | "questions"
   | "learners"
-  | "reports";
+  | "reports"
+  | "settings";
 
 function LocalizedFields({
   kind,
@@ -309,6 +313,7 @@ export function AdminManager() {
     { id: "questions" as const, label: dict.admin.practiceQuestions, icon: Target },
     { id: "learners" as const, label: dict.admin.learners, icon: Users },
     { id: "reports" as const, label: dict.admin.reports, icon: ChartColumn },
+    { id: "settings" as const, label: dict.admin.settings, icon: Settings },
   ];
 
   if (!catalog) {
@@ -326,18 +331,14 @@ export function AdminManager() {
         <div className="flex items-center justify-between gap-2 px-3 py-4">
           {!collapsed ? (
             <div className="flex items-center gap-2">
-              <span className="brand-gradient flex size-8 items-center justify-center rounded-lg text-white">
-                <GraduationCap className="size-4" />
-              </span>
+              <BrandMark size="sm" />
               <div>
                 <p className="text-sm font-semibold">{dict.brand.org}</p>
                 <p className="text-[11px] text-muted-foreground">{dict.admin.title}</p>
               </div>
             </div>
           ) : (
-            <span className="brand-gradient mx-auto flex size-8 items-center justify-center rounded-lg text-white">
-              <GraduationCap className="size-4" />
-            </span>
+            <BrandMark size="sm" className="mx-auto" />
           )}
         </div>
         <nav className="flex-1 space-y-1 px-2">
@@ -405,9 +406,11 @@ export function AdminManager() {
               <LanguageSwitcher />
             </div>
             <ThemeToggle />
-            <Button type="button" onClick={() => void save()}>
-              {dict.admin.save}
-            </Button>
+            {section === "settings" || section === "learners" || section === "reports" ? null : (
+              <Button type="button" onClick={() => void save()}>
+                {dict.admin.save}
+              </Button>
+            )}
           </div>
         </header>
 
@@ -445,6 +448,7 @@ export function AdminManager() {
           {section === "reports" ? <AdminReports /> : null}
           {section !== "learners" && section !== "reports" ? (
           <>
+          {section === "settings" ? null : (
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[220px] flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -484,6 +488,14 @@ export function AdminManager() {
             </select>
             {status ? <p className="text-sm text-muted-foreground">{status}</p> : null}
           </div>
+          )}
+
+          {section === "settings" ? (
+            <div className="space-y-4">
+              <p className="max-w-3xl text-sm text-muted-foreground">{dict.admin.settingsSubtitle}</p>
+              <BrandLogoSettings />
+            </div>
+          ) : null}
 
           {section === "overview" ? (
             <div className="space-y-6">

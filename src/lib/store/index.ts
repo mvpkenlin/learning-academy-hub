@@ -1,8 +1,10 @@
 import {
   fileAddActivity,
+  fileClearBrandLogo,
   fileCreateLearner,
   fileDeleteEnrollment,
   fileDeleteTrack,
+  fileGetBrandLogo,
   fileGetCatalog,
   fileGetLearnerByEmail,
   fileGetLearnerById,
@@ -12,6 +14,7 @@ import {
   fileListActivities,
   fileListEnrollments,
   fileListLearners,
+  fileSaveBrandLogo,
   fileSaveCatalog,
   fileSaveProgress,
   fileSetLearnerStatus,
@@ -91,6 +94,22 @@ export async function deleteTrack(trackId: string): Promise<void> {
 export async function saveCatalog(catalog: Catalog): Promise<void> {
   if (isLocalPreviewMode()) return fileSaveCatalog(catalog);
   return (await prismaApi()).prismaReplaceCatalog(catalog);
+}
+
+export async function getBrandLogo(): Promise<string | null> {
+  await requestTime();
+  if (isLocalPreviewMode()) return fileGetBrandLogo();
+  return (await prismaApi()).prismaGetBrandLogo();
+}
+
+export async function saveBrandLogo(dataUrl: string): Promise<void> {
+  if (isLocalPreviewMode()) return fileSaveBrandLogo(dataUrl);
+  return (await prismaApi()).prismaSaveBrandLogo(dataUrl);
+}
+
+export async function clearBrandLogo(): Promise<void> {
+  if (isLocalPreviewMode()) return fileClearBrandLogo();
+  return (await prismaApi()).prismaClearBrandLogo();
 }
 
 export async function listLearners(): Promise<Learner[]> {

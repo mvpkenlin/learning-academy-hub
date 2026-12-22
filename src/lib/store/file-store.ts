@@ -17,6 +17,12 @@ import {
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const STORE_PATH = path.join(DATA_DIR, "local-store.json");
+const SETTINGS_PATH = path.join(DATA_DIR, "site-settings.json");
+
+interface LocalSiteSettings {
+  brandLogoDataUrl: string | null;
+  updatedAt: string | null;
+}
 
 function toPublicLearner(record: LearnerRecord): Learner {
   return {
@@ -229,4 +235,42 @@ export async function fileSetLearnerStatus(
   status: LearnerStatus,
 ): Promise<Learner | null> {
   return fileUpdateLearner(id, { status });
+}
+
+async function readSettings(): Promise<LocalSiteSettings> {
+  try {
+    const raw = await readFile(SETTINGS_PATH, "utf8");
+    const parsed = JSON.parse(raw) as Partial<LocalSiteSettings>;
+    return {
+      brandLogoDataUrl:
+        typeof parsed.brandLogoDataUrl === "string" ? parsed.brandLogoDataUrl : null,
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null,
+    };
+  } catch {
+    return { brandLogoDataUrl: null, updatedAt: null };
+  }
+}
+
+async function persistSettings(settings: LocalSiteSettings): Promise<void> {
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(SETTINGS_PATH, JSON.stringify(settings, null, 2), "utf8");
+}
+
+export async function fileGetBrandLogo(): Promise<string | null> {
+  const settings = await readSettings();
+  return settings.brandLogoDataUrl;
+}
+
+export async function fileSaveBrandLogo(dataUrl: string): Promise<void> {
+  await persistSettings({
+    brandLogoDataUrl: dataUrl,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function fileClearBrandLogo(): Promise<void> {
+  await persistSettings({
+    brandLogoDataUrl: null,
+    updatedAt: new Date().toISOString(),
+  });
 }

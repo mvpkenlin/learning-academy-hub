@@ -20,6 +20,7 @@ Open [http://localhost:3000](http://localhost:3000). If `DATABASE_URL` is unset,
 - Learner registration and sign-in at `/register` and `/login`
 - Free vs paid track access, with admin grants for paid tracks
 - Admin Content Manager at `/admin` for tracks, modules, lessons, labs, questions, learners, and reports
+- Admin **Settings** for uploading, previewing, and resetting the top-left brand logo
 - Prisma schema for Azure SQL, including Phase 3 `ForumThread` / `ForumPost`
 - `src/lib/auth.ts` hook ready for Phase 2 Auth.js (Microsoft, Google, Entra ID)
 
@@ -109,6 +110,15 @@ To add or replace a video:
 4. Check the live embed preview, then click **Save changes**.
 
 If a lesson has no valid URL, the player shows a prompt to open the Prime Amigos channel and paste a URL in Admin.
+
+## Change the top-left brand logo
+
+1. Open `/admin` and choose **Settings**.
+2. Drop or choose a PNG, JPEG, or WebP logo up to 1 MB.
+3. Check the light and dark previews, then click **Save logo**.
+4. The new logo appears in the learner navbar and the admin sidebar. Use **Reset to default icon** to restore the GraduationCap mark.
+
+In Local Preview Mode the logo is stored in `.data/site-settings.json`. With `DATABASE_URL` set, it is stored in the Azure SQL `SiteSetting` table as a data URL.
 
 ## Scripts
 
