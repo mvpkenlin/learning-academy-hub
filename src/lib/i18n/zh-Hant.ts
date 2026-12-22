@@ -329,7 +329,7 @@ export const zhHant: Dictionary = {
     free: "免費",
     paid: "付費",
     lockedTitle: "付費軌道",
-    lockedBody: "付費軌道 — 請聯絡 Prime Amigos，或請管理員授予權限。",
+    lockedBody: "請聯絡 Prime Amigos，或請管理員授予權限。",
     signInToStart: "登入或註冊以開始此免費軌道。",
     startFree: "開始免費軌道",
     continueTrack: "繼續軌道",

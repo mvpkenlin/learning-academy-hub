@@ -19,6 +19,7 @@ import {
   fileUpsertEnrollment,
   fileUpsertTrack,
 } from "@/lib/store/file-store";
+import { io } from "next/cache";
 import type {
   Catalog,
   Enrollment,
@@ -31,6 +32,10 @@ import type {
   UserProgress,
 } from "@/lib/types";
 
+async function requestTime() {
+  await io();
+}
+
 export function isLocalPreviewMode(): boolean {
   return !process.env.DATABASE_URL;
 }
@@ -40,16 +45,19 @@ async function prismaApi() {
 }
 
 export async function getCatalog(): Promise<Catalog> {
+  await requestTime();
   if (isLocalPreviewMode()) return fileGetCatalog();
   return (await prismaApi()).prismaGetCatalog();
 }
 
 export async function getTracks(): Promise<Track[]> {
+  await requestTime();
   if (isLocalPreviewMode()) return fileGetTracks();
   return (await prismaApi()).prismaGetTracks();
 }
 
 export async function getTrackBySlug(slug: string): Promise<Track | null> {
+  await requestTime();
   if (isLocalPreviewMode()) return fileGetTrackBySlug(slug);
   return (await prismaApi()).prismaGetTrackBySlug(slug);
 }
@@ -60,6 +68,7 @@ export async function getTrackById(trackId: string): Promise<Track | null> {
 }
 
 export async function getProgress(userId: string): Promise<UserProgress> {
+  await requestTime();
   if (isLocalPreviewMode()) return fileGetProgress(userId);
   return (await prismaApi()).prismaGetProgress(userId);
 }
@@ -85,11 +94,13 @@ export async function saveCatalog(catalog: Catalog): Promise<void> {
 }
 
 export async function listLearners(): Promise<Learner[]> {
+  await requestTime();
   if (isLocalPreviewMode()) return fileListLearners();
   return (await prismaApi()).prismaListLearners();
 }
 
 export async function getLearnerById(id: string): Promise<Learner | null> {
+  await requestTime();
   if (isLocalPreviewMode()) return fileGetLearnerById(id);
   return (await prismaApi()).prismaGetLearnerById(id);
 }
@@ -121,6 +132,7 @@ export async function setLearnerStatus(
 }
 
 export async function listEnrollments(learnerId?: string): Promise<Enrollment[]> {
+  await requestTime();
   if (isLocalPreviewMode()) return fileListEnrollments(learnerId);
   return (await prismaApi()).prismaListEnrollments(learnerId);
 }

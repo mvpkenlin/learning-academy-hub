@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { getLearnerById } from "@/lib/store";
 import {
@@ -41,6 +42,7 @@ const guestUser: AppUser = {
 
 export async function getCurrentUser(): Promise<AppUser> {
   const store = await cookies();
+  await io();
   const token = store.get(SESSION_COOKIE)?.value;
   const session = verifySessionToken(token);
   if (!session) return guestUser;

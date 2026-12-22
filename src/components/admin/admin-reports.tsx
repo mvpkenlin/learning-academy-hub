@@ -40,60 +40,49 @@ function TrendChart({
 }) {
   const width = 640;
   const height = 220;
-  const pad = 28;
+  const padX = 28;
+  const padY = 24;
   const max = Math.max(1, ...points.flatMap((point) => [point.newLearners, point.activeLearners]));
-  const innerW = width - pad * 2;
-  const innerH = height - pad * 2;
-  const step = points.length > 1 ? innerW / (points.length - 1) : innerW;
-
-  function pathFor(key: "newLearners" | "activeLearners") {
-    return points
-      .map((point, index) => {
-        const x = pad + index * step;
-        const y = pad + innerH - (point[key] / max) * innerH;
-        return `${index === 0 ? "M" : "L"}${x},${y}`;
-      })
-      .join(" ");
-  }
+  const innerW = width - padX * 2;
+  const innerH = height - padY * 2;
+  const groupW = points.length > 0 ? innerW / points.length : innerW;
+  const barW = Math.max(3, Math.min(14, groupW * 0.32));
 
   return (
     <div className="space-y-3">
       <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full text-foreground">
         <line
-          x1={pad}
-          y1={height - pad}
-          x2={width - pad}
-          y2={height - pad}
+          x1={padX}
+          y1={height - padY}
+          x2={width - padX}
+          y2={height - padY}
           className="stroke-border"
         />
         {points.map((point, index) => {
-          const x = pad + index * step;
-          const barW = Math.max(4, Math.min(18, step * 0.28));
+          const x = padX + index * groupW + groupW / 2;
           const newH = (point.newLearners / max) * innerH;
           const activeH = (point.activeLearners / max) * innerH;
           return (
             <g key={point.key}>
               <rect
                 x={x - barW - 1}
-                y={height - pad - newH}
+                y={height - padY - newH}
                 width={barW}
-                height={newH}
+                height={Math.max(newH, point.newLearners > 0 ? 2 : 0)}
                 className="fill-primary/80"
                 rx="2"
               />
               <rect
                 x={x + 1}
-                y={height - pad - activeH}
+                y={height - padY - activeH}
                 width={barW}
-                height={activeH}
+                height={Math.max(activeH, point.activeLearners > 0 ? 2 : 0)}
                 className="fill-chart-2"
                 rx="2"
               />
             </g>
           );
         })}
-        <path d={pathFor("newLearners")} className="fill-none stroke-primary" strokeWidth="1.5" />
-        <path d={pathFor("activeLearners")} className="fill-none stroke-chart-2" strokeWidth="1.5" />
       </svg>
       <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">

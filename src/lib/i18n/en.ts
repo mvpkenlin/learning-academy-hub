@@ -327,7 +327,7 @@ export const en = {
     free: "Free",
     paid: "Paid",
     lockedTitle: "Paid track",
-    lockedBody: "Paid Track — contact Prime Amigos or ask an admin to grant access.",
+    lockedBody: "Contact Prime Amigos or ask an admin to grant access.",
     signInToStart: "Sign in or register to start this free track.",
     startFree: "Start free track",
     continueTrack: "Continue track",

@@ -329,7 +329,7 @@ export const zhHans: Dictionary = {
     free: "免费",
     paid: "付费",
     lockedTitle: "付费轨道",
-    lockedBody: "付费轨道 — 请联系 Prime Amigos，或请管理员授予权限。",
+    lockedBody: "请联系 Prime Amigos，或请管理员授予权限。",
     signInToStart: "登录或注册以开始此免费轨道。",
     startFree: "开始免费轨道",
     continueTrack: "继续轨道",
