@@ -1,22 +1,22 @@
-import { decideTrackAccess } from "@/lib/access";
+import { decideModuleAccess } from "@/lib/access";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureFreeEnrollment } from "@/lib/learner-service";
 import { listEnrollments, recordLearnerActivity } from "@/lib/store";
-import type { Track } from "@/lib/types";
+import type { Module, Track } from "@/lib/types";
 
-export async function resolveTrackGate(track: Track) {
+export async function resolveModuleGate(track: Track, mod: Module) {
   const user = await getCurrentUser();
   const enrollments = user.isAuthenticated ? await listEnrollments(user.id) : [];
-  const decision = decideTrackAccess({
-    track,
+  const decision = decideModuleAccess({
+    module: mod,
     learner: user.isAuthenticated
       ? { id: user.id, status: user.status ?? "ACTIVE" }
       : null,
     enrollments,
   });
 
-  if (decision.allowed && user.isAuthenticated && track.accessType === "FREE") {
-    await ensureFreeEnrollment(user.id, track);
+  if (decision.allowed && user.isAuthenticated && mod.accessType === "FREE") {
+    await ensureFreeEnrollment(user.id, track, mod);
   }
 
   return { user, decision };

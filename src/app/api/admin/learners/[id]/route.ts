@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { grantTrackAccess } from "@/lib/learner-service";
 import {
-  deleteEnrollment,
-  getLearnerById,
-  listEnrollments,
-  setLearnerStatus,
-} from "@/lib/store";
+  grantAllPaidModulesInTrack,
+  grantModuleAccess,
+  revokeAllPaidModulesInTrack,
+  revokeModuleAccess,
+} from "@/lib/learner-service";
+import { getLearnerById, listEnrollments, setLearnerStatus } from "@/lib/store";
 import type { LearnerStatus } from "@/lib/types";
 
 export async function GET(
@@ -29,8 +29,10 @@ export async function PATCH(
   const { id } = await context.params;
   const body = (await request.json()) as {
     status?: LearnerStatus;
-    grantTrackId?: string;
-    revokeTrackId?: string;
+    grantModuleId?: string;
+    revokeModuleId?: string;
+    grantTrackPaidId?: string;
+    revokeTrackPaidId?: string;
   };
   const learner = await getLearnerById(id);
   if (!learner) return NextResponse.json({ ok: false }, { status: 404 });
@@ -38,14 +40,35 @@ export async function PATCH(
   if (body.status === "ACTIVE" || body.status === "SUSPENDED") {
     await setLearnerStatus(id, body.status);
   }
-  if (body.grantTrackId) {
-    const result = await grantTrackAccess({ learnerId: id, trackId: body.grantTrackId });
+  if (body.grantModuleId) {
+    const result = await grantModuleAccess({ learnerId: id, moduleId: body.grantModuleId });
     if ("error" in result) {
       return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     }
   }
-  if (body.revokeTrackId) {
-    await deleteEnrollment(id, body.revokeTrackId);
+  if (body.revokeModuleId) {
+    const result = await revokeModuleAccess({ learnerId: id, moduleId: body.revokeModuleId });
+    if ("error" in result) {
+      return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
+    }
+  }
+  if (body.grantTrackPaidId) {
+    const result = await grantAllPaidModulesInTrack({
+      learnerId: id,
+      trackId: body.grantTrackPaidId,
+    });
+    if ("error" in result) {
+      return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
+    }
+  }
+  if (body.revokeTrackPaidId) {
+    const result = await revokeAllPaidModulesInTrack({
+      learnerId: id,
+      trackId: body.revokeTrackPaidId,
+    });
+    if ("error" in result) {
+      return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
+    }
   }
 
   const next = await getLearnerById(id);

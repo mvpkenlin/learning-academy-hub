@@ -45,3 +45,5 @@ export async function LockedTrackCard({
     </Card>
   );
 }
+
+export { LockedTrackCard as LockedModuleCard };

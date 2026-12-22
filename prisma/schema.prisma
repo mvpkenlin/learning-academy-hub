@@ -14,13 +14,10 @@ model Track {
   summaryJson String        @db.NVarChar(Max)
   published   Boolean       @default(true)
   sortOrder   Int           @default(0)
-  accessType  String        @default("FREE") @db.NVarChar(20)
-  priceLabel  String?       @db.NVarChar(80)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   modules     Module[]
   forumThreads ForumThread[]
-  enrollments Enrollment[]
 }
 
 model Module {
@@ -30,12 +27,16 @@ model Module {
   titleJson   String     @db.NVarChar(Max)
   summaryJson String     @db.NVarChar(Max)
   sortOrder   Int        @default(0)
+  accessType  String     @default("FREE") @db.NVarChar(20)
+  priceLabel  String?    @db.NVarChar(80)
   track       Track      @relation(fields: [trackId], references: [id], onDelete: Cascade)
   lessons     Lesson[]
   lab         Lab?
   questions   Question[]
+  enrollments Enrollment[]
 
   @@unique([trackId, slug])
+  @@index([accessType])
 }
 
 model Lesson {
@@ -104,13 +105,16 @@ model Learner {
 model Enrollment {
   id        String   @id
   learnerId String
+  moduleId  String
   trackId   String
   grantedBy String   @db.NVarChar(20)
   createdAt DateTime @default(now())
   learner   Learner  @relation(fields: [learnerId], references: [id], onDelete: Cascade)
-  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  module    Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
 
-  @@unique([learnerId, trackId])
+  @@unique([learnerId, moduleId])
+  @@index([trackId])
+  @@index([learnerId])
 }
 
 model LearnerActivity {

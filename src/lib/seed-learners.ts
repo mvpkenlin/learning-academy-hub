@@ -4,6 +4,7 @@ import type {
   LearnerActivity,
   LearnerEventType,
   LearnerRecord,
+  Module,
   Track,
 } from "@/lib/types";
 
@@ -65,6 +66,14 @@ function activityId(learnerId: string, index: number): string {
   return `act-${learnerId}-${index}`;
 }
 
+function freeModules(track: Track): Module[] {
+  return track.modules.filter((mod) => mod.accessType !== "PAID");
+}
+
+function paidModules(track: Track): Module[] {
+  return track.modules.filter((mod) => mod.accessType === "PAID");
+}
+
 export function createSeedLearnerData(
   tracks: Track[],
   now = new Date(),
@@ -74,8 +83,6 @@ export function createSeedLearnerData(
   activities: LearnerActivity[];
 } {
   const passwordHash = hashPassword(PREVIEW_LEARNER_PASSWORD);
-  const freeTrack = tracks.find((track) => track.accessType !== "PAID") ?? tracks[0];
-  const paidTrack = tracks.find((track) => track.accessType === "PAID") ?? null;
   const learners: LearnerRecord[] = [];
   const enrollments: Enrollment[] = [];
   const activities: LearnerActivity[] = [];
@@ -94,23 +101,33 @@ export function createSeedLearnerData(
       lastActiveAt: lastActiveAt.toISOString(),
     });
 
-    if (freeTrack) {
-      enrollments.push({
-        id: `enr-${sample.id}-${freeTrack.id}`,
-        learnerId: sample.id,
-        trackId: freeTrack.id,
-        grantedBy: "SELF_FREE",
-        createdAt: createdAt.toISOString(),
-      });
-    }
-    if (sample.paid && paidTrack) {
-      enrollments.push({
-        id: `enr-${sample.id}-${paidTrack.id}`,
-        learnerId: sample.id,
-        trackId: paidTrack.id,
-        grantedBy: "ADMIN",
-        createdAt: daysAgo(now, Math.max(1, lastActiveDays + 2), 11).toISOString(),
-      });
+    for (const track of tracks) {
+      for (const mod of freeModules(track)) {
+        enrollments.push({
+          id: `enr-${sample.id}-${mod.id}`,
+          learnerId: sample.id,
+          moduleId: mod.id,
+          trackId: track.id,
+          grantedBy: "SELF_FREE",
+          createdAt: createdAt.toISOString(),
+        });
+      }
+      if (sample.paid) {
+        const grantedAt = daysAgo(now, Math.max(1, lastActiveDays + 2), 11).toISOString();
+        const paid = paidModules(track);
+        const grantAll = sample.id === "lrn-03" || sample.id === "lrn-16";
+        const selected = grantAll ? paid : paid.slice(0, 1);
+        for (const mod of selected) {
+          enrollments.push({
+            id: `enr-${sample.id}-${mod.id}`,
+            learnerId: sample.id,
+            moduleId: mod.id,
+            trackId: track.id,
+            grantedBy: "ADMIN",
+            createdAt: grantedAt,
+          });
+        }
+      }
     }
 
     let index = 0;
@@ -131,21 +148,19 @@ export function createSeedLearnerData(
       const at = daysAgo(now, days, 11 + (index % 5));
       if (at.getTime() < createdAt.getTime()) continue;
       pushEvent("LOGIN", at, null);
-      if (freeTrack) {
-        pushEvent("LESSON_VIEW", new Date(at.getTime() + 20 * 60_000), freeTrack.id);
+      tracks.forEach((track, trackIndex) => {
+        if (trackIndex > 0 && days > 28 && !sample.paid) return;
+        pushEvent("LESSON_VIEW", new Date(at.getTime() + (20 + trackIndex * 15) * 60_000), track.id);
         if (days % 2 === 0) {
-          pushEvent("LESSON_COMPLETE", new Date(at.getTime() + 45 * 60_000), freeTrack.id);
+          pushEvent("LESSON_COMPLETE", new Date(at.getTime() + (45 + trackIndex * 10) * 60_000), track.id);
         }
         if (days % 3 === 0) {
-          pushEvent("LAB_PROGRESS", new Date(at.getTime() + 70 * 60_000), freeTrack.id);
+          pushEvent("LAB_PROGRESS", new Date(at.getTime() + (70 + trackIndex * 10) * 60_000), track.id);
         }
         if (days % 4 === 0) {
-          pushEvent("QUIZ_SUBMIT", new Date(at.getTime() + 90 * 60_000), freeTrack.id);
+          pushEvent("QUIZ_SUBMIT", new Date(at.getTime() + (90 + trackIndex * 10) * 60_000), track.id);
         }
-      }
-      if (sample.paid && paidTrack && days <= 28) {
-        pushEvent("LESSON_VIEW", new Date(at.getTime() + 110 * 60_000), paidTrack.id);
-      }
+      });
     }
   }
 

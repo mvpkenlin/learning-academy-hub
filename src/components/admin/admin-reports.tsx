@@ -254,7 +254,7 @@ export function AdminReports() {
               <thead className="text-xs text-muted-foreground">
                 <tr>
                   <th className="py-2 pr-3">{dict.admin.tracks}</th>
-                  <th className="py-2 pr-3">{dict.admin.accessType}</th>
+                  <th className="py-2 pr-3">{dict.admin.moduleAccess}</th>
                   <th className="py-2 pr-3">{dict.admin.enrolledCount}</th>
                   <th className="py-2">{dict.admin.activeInPeriod}</th>
                 </tr>
@@ -264,12 +264,23 @@ export function AdminReports() {
                   <tr key={row.trackId} className="border-t border-border/70">
                     <td className="py-2 pr-3 font-medium">{tContent(row.title, locale)}</td>
                     <td className="py-2 pr-3">
-                      <Badge variant={row.accessType === "PAID" ? "secondary" : "default"}>
-                        {row.accessType === "PAID" ? dict.access.paid : dict.access.free}
-                        {row.priceLabel ? ` · ${row.priceLabel}` : ""}
+                      <Badge variant={row.accessKind === "PAID" ? "secondary" : "outline"}>
+                        {row.accessKind === "PAID"
+                          ? dict.access.paid
+                          : row.accessKind === "FREE"
+                            ? dict.access.free
+                            : dict.admin.trackAccessSummary
+                                .replace("{free}", String(row.freeCount))
+                                .replace("{paid}", String(row.paidCount))}
                       </Badge>
                     </td>
-                    <td className="py-2 pr-3">{row.enrolledLearners}</td>
+                    <td className="py-2 pr-3">
+                      <p>{row.enrolledLearners}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {dict.admin.freeCount.replace("{count}", String(row.freeEnrollments))} ·{" "}
+                        {dict.admin.paidCount.replace("{count}", String(row.paidEnrollments))}
+                      </p>
+                    </td>
                     <td className="py-2">{row.activeLearners}</td>
                   </tr>
                 ))}

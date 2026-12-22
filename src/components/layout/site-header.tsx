@@ -13,7 +13,7 @@ import { cn } from "cn";
 
 const LINKS = [
   { href: "/", key: "home" as const },
-  { href: "/tracks/practical-ai-skills", key: "tracks" as const },
+  { href: "/tracks", key: "tracks" as const },
   { href: "/intake", key: "intake" as const },
   { href: "/admin", key: "admin" as const },
 ];
@@ -73,7 +73,9 @@ export function SiteHeader() {
             const active =
               link.href === "/"
                 ? pathname === "/"
-                : pathname.startsWith(link.href);
+                : link.href === "/tracks"
+                  ? pathname === "/tracks" || pathname.startsWith("/tracks/")
+                  : pathname.startsWith(link.href);
             return (
               <Link
                 key={link.href}
