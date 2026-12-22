@@ -4,6 +4,13 @@ import { clearBrandLogo, getBrandLogo } from "../src/lib/store";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
+  io: vi.fn(async () => undefined),
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: () => undefined,
+  }),
 }));
 
 function pngBytes(): Uint8Array {

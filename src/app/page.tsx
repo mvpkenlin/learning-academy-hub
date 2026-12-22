@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { PageContainer } from "@/components/layout/page-container";
+import { TrackAccessBadge } from "@/components/learning/track-access-badge";
 import { getCurrentUser } from "@/lib/auth";
 import { recommendJourney } from "@/lib/intake";
 import { getRequestDictionary } from "@/lib/locale";
@@ -26,7 +27,8 @@ async function HomeContent() {
   const { locale, dict } = await getRequestDictionary();
   const user = await getCurrentUser();
   const [tracks, progress] = await Promise.all([getTracks(), getProgress(user.id)]);
-  const track = tracks[0];
+  const published = tracks.filter((item) => item.published);
+  const track = published[0] ?? tracks[0];
   const counts = catalogCounts(track);
   const completion = track ? lessonCompletion(track, progress) : { done: 0, total: 0, percent: 0 };
   const recommendation =
@@ -69,7 +71,10 @@ async function HomeContent() {
                 <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                   {dict.home.featuredTrack}
                 </p>
-                <CardTitle className="text-xl">{tContent(track.title, locale)}</CardTitle>
+                <div className="flex flex-wrap items-center gap-2">
+                  <CardTitle className="text-xl">{tContent(track.title, locale)}</CardTitle>
+                  <TrackAccessBadge track={track} />
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm leading-6 text-muted-foreground">
@@ -208,6 +213,29 @@ async function HomeContent() {
                   </Link>
                 );
               })}
+          </div>
+        </section>
+      ) : null}
+
+      {published.length > 1 ? (
+        <section className="space-y-4">
+          <h2 className="text-2xl font-semibold">{dict.nav.tracks}</h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {published.map((item) => (
+              <Link key={item.id} href={`/tracks/${item.slug}`} className="block">
+                <Card className="interactive-card h-full">
+                  <CardHeader>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CardTitle>{tContent(item.title, locale)}</CardTitle>
+                      <TrackAccessBadge track={item} />
+                    </div>
+                  </CardHeader>
+                  <CardContent className="text-sm leading-6 text-muted-foreground">
+                    {tContent(item.summary, locale)}
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
           </div>
         </section>
       ) : null}

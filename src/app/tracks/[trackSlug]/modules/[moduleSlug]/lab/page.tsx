@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { GuestStartCard } from "@/components/learning/guest-start-card";
 import { LearningStudio } from "@/components/learning/learning-studio";
-import { getCurrentUser } from "@/lib/auth";
+import { LockedTrackCard } from "@/components/learning/locked-track-card";
+import { PageContainer } from "@/components/layout/page-container";
 import { findModule, getProgress, getTrackBySlug } from "@/lib/store";
+import { resolveTrackGate } from "@/lib/track-gate";
 
 async function LabContent({
   params,
@@ -14,7 +17,21 @@ async function LabContent({
   if (!track) notFound();
   const mod = findModule(track, moduleSlug);
   if (!mod?.lab) notFound();
-  const user = await getCurrentUser();
+  const nextPath = `/tracks/${track.slug}/modules/${mod.slug}/lab`;
+  const { user, decision } = await resolveTrackGate(track);
+
+  if (!decision.allowed) {
+    return (
+      <PageContainer>
+        {decision.reason === "guest" && track.accessType === "FREE" ? (
+          <GuestStartCard nextPath={nextPath} trackId={track.id} />
+        ) : (
+          <LockedTrackCard nextPath={nextPath} guest={!user.isAuthenticated} />
+        )}
+      </PageContainer>
+    );
+  }
+
   const progress = await getProgress(user.id);
   const firstLesson = mod.lessons.slice().sort((a, b) => a.sortOrder - b.sortOrder)[0] ?? null;
 

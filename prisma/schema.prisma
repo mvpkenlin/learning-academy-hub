@@ -14,10 +14,13 @@ model Track {
   summaryJson String        @db.NVarChar(Max)
   published   Boolean       @default(true)
   sortOrder   Int           @default(0)
+  accessType  String        @default("FREE") @db.NVarChar(20)
+  priceLabel  String?       @db.NVarChar(80)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   modules     Module[]
   forumThreads ForumThread[]
+  enrollments Enrollment[]
 }
 
 model Module {
@@ -84,6 +87,42 @@ model UserProgress {
   labCheckpointsJson       String   @db.NVarChar(Max)
   practiceAttemptsJson     String   @db.NVarChar(Max)
   updatedAt                DateTime @updatedAt
+}
+
+model Learner {
+  id           String            @id
+  name         String            @db.NVarChar(200)
+  email        String            @unique @db.NVarChar(320)
+  passwordHash String            @db.NVarChar(500)
+  status       String            @default("ACTIVE") @db.NVarChar(20)
+  createdAt    DateTime          @default(now())
+  lastActiveAt DateTime          @default(now())
+  enrollments  Enrollment[]
+  activities   LearnerActivity[]
+}
+
+model Enrollment {
+  id        String   @id
+  learnerId String
+  trackId   String
+  grantedBy String   @db.NVarChar(20)
+  createdAt DateTime @default(now())
+  learner   Learner  @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerId, trackId])
+}
+
+model LearnerActivity {
+  id        String   @id
+  learnerId String
+  eventType String   @db.NVarChar(40)
+  trackId   String?  @db.NVarChar(100)
+  createdAt DateTime @default(now())
+  learner   Learner  @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([learnerId, createdAt])
 }
 
 /// Phase 3 community forum — schema ready, UI not shipped in V1.

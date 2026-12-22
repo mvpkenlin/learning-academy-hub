@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). If `DATABASE_URL` is unset, the app runs in **Local Preview Mode** and stores progress in `.data/local-store.json`. A subtle banner reads: `Local Preview Mode — add DATABASE_URL for Azure SQL`.
+Open [http://localhost:3000](http://localhost:3000). If `DATABASE_URL` is unset, the app runs in **Local Preview Mode** and stores progress, learners, enrollments, and activity in `.data/local-store.json`. A subtle banner reads: `Local Preview Mode — add DATABASE_URL for Azure SQL`. Sample learners use the preview password `LearnHub123`.
 
 ## What V1 includes
 
@@ -17,7 +17,9 @@ Open [http://localhost:3000](http://localhost:3000). If `DATABASE_URL` is unset,
 - Quick intake quiz that recommends a starting module
 - Seeded Practical AI Skills track with 5 modules, lessons, guided labs, and original practice tests
 - Responsive YouTube player using `youtube-nocookie.com`
-- Admin Content Manager at `/admin` for tracks, modules, lessons, labs, and questions
+- Learner registration and sign-in at `/register` and `/login`
+- Free vs paid track access, with admin grants for paid tracks
+- Admin Content Manager at `/admin` for tracks, modules, lessons, labs, questions, learners, and reports
 - Admin **Settings** for uploading, previewing, and resetting the top-left brand logo
 - Prisma schema for Azure SQL, including Phase 3 `ForumThread` / `ForumPost`
 - `src/lib/auth.ts` hook ready for Phase 2 Auth.js (Microsoft, Google, Entra ID)
